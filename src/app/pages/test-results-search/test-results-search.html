@@ -8,7 +8,7 @@
 </ion-header>
 
 <ion-content [forceOverscroll]="false">
-  <offline-banner [isOffline]="pageState.isOffline$ | async"></offline-banner>
+  <offline-banner [isOffline]="isOffline()"></offline-banner>
 
   <div class="search-inputs">
     <tabs>
@@ -98,7 +98,7 @@
           <ion-row class="ion-padding-top">
             <ion-button
               (click)="searchTests()"
-              [attr.disabled]="showSearchSpinner() || (pageState.isOffline$ | async) ? 'true' : isEmpty(candidateInfo)"
+              [attr.disabled]="showSearchSpinner() || isOffline() ? 'true' : isEmpty(candidateInfo())"
               class="mes-primary-button search-tests"
               id="test-result-search-button"
             >
@@ -123,10 +123,10 @@
       <tab [tabTitle]="'Advanced search'" id="tab-search-advanced">
         <advanced-search
           [importStaffNumber]="verifyAdvancedSearch()"
-          [testCentres]="pageState.activeTestCentres$ | async"
+          [testCentres]="activeTestCentres()"
           (onSearchTests)="advancedSearch($event)"
           [showSpinner]="showAdvancedSearchSpinner()"
-          [isOffline]="pageState.isOffline$ | async"
+          [isOffline]="isOffline()"
         >
         </advanced-search>
       </tab>
