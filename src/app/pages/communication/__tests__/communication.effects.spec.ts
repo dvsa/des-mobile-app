@@ -10,9 +10,11 @@ import { CommunicationEffects } from '../communication.effects';
 describe('CommunicationEffects', () => {
   let effects: CommunicationEffects;
   let actions$: ReplaySubject<Action>;
+  let status: TestStatus;
   const currentSlotId = '1234';
 
   beforeEach(() => {
+    status = TestStatus.Started;
     TestBed.configureTestingModule({
       imports: [
         StoreModule.forRoot({
@@ -20,7 +22,7 @@ describe('CommunicationEffects', () => {
             currentTest: {
               slotId: currentSlotId,
             },
-            testStatus: {},
+            testStatus: { [currentSlotId]: status },
             startedTests: {},
           }),
         }),
