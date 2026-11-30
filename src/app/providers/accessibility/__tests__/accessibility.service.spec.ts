@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
-import { AccessibilityService } from '@providers/accessibility/accessibility.service';
+import { AccessibilityService, ToolbarColourMode } from '@providers/accessibility/accessibility.service';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('AccessibilityService', () => {
@@ -85,7 +85,7 @@ describe('AccessibilityService', () => {
     it('sets the practice color and requested style in practice mode', async () => {
       vi.spyOn(Capacitor, 'isPluginAvailable').mockReturnValue(true);
 
-      await accessibilityService.configureStatusBar(Style.Light, true);
+      await accessibilityService.configureStatusBar(Style.Light, ToolbarColourMode.PRACTICE);
 
       expect(StatusBar.setBackgroundColor).toHaveBeenCalledWith({ color: '#ffdd00' });
       expect(StatusBar.setStyle).toHaveBeenCalledWith({ style: Style.Light });
@@ -94,7 +94,7 @@ describe('AccessibilityService', () => {
     it('does not call the plugin when it is unavailable', async () => {
       vi.spyOn(Capacitor, 'isPluginAvailable').mockReturnValue(false);
 
-      await accessibilityService.configureStatusBar(Style.Dark, true);
+      await accessibilityService.configureStatusBar(Style.Dark, ToolbarColourMode.PRACTICE);
 
       expect(StatusBar.setBackgroundColor).not.toHaveBeenCalled();
       expect(StatusBar.setStyle).not.toHaveBeenCalled();

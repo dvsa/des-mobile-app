@@ -17,7 +17,7 @@ import { provideMockStore } from '@ngrx/store/testing';
 import { FakeJournalDidEnter } from '@pages/fake-journal/fake-journal.actions';
 import { JournalNavigationComponent } from '@pages/journal/components/journal-navigation/journal-navigation';
 import { AccessibilityServiceMock } from '@providers/accessibility/__mocks__/accessibility-service.mock';
-import { AccessibilityService } from '@providers/accessibility/accessibility.service';
+import { AccessibilityService, ToolbarColourMode } from '@providers/accessibility/accessibility.service';
 import { AuthenticationProviderMock } from '@providers/authentication/__mocks__/authentication.mock';
 import { AuthenticationProvider } from '@providers/authentication/authentication';
 import { DateTimeProviderMock } from '@providers/date-time/__mocks__/date-time.mock';
@@ -123,7 +123,10 @@ describe('FakeJournalPage', () => {
       await component.ionViewWillEnter();
 
       expect(component.orientationMonitorProvider.monitorOrientation).toHaveBeenCalled();
-      expect(component.accessibilityService.configureStatusBar).toHaveBeenCalledWith(Style.Light, true);
+      expect(component.accessibilityService.configureStatusBar).toHaveBeenCalledWith(
+        Style.Light,
+        ToolbarColourMode.PRACTICE
+      );
     });
   });
 });

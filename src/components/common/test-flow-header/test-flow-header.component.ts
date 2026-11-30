@@ -27,7 +27,7 @@ import {
 } from '@ionic/angular';
 import { Platform } from '@ionic/angular';
 import { Store } from '@ngrx/store';
-import { AccessibilityService } from '@providers/accessibility/accessibility.service';
+import { AccessibilityService, ToolbarColourMode } from '@providers/accessibility/accessibility.service';
 import { DeviceProvider } from '@providers/device/device';
 import { ExitSAMFlowResult, ExitSAMMethodUsed, ExitSAMProvider } from '@providers/exitSAM/exitSAM';
 import { StoreModel } from '@shared/models/store.model';
@@ -129,7 +129,10 @@ export class TestFlowHeaderComponent {
     if (!this.isExitSAMActivated) this.store$.dispatch(ExitSamSelected());
 
     if (this.isPracticeMode) {
-      await this.accessibilityService.configureStatusBar(newValue ? Style.Dark : Style.Light, true);
+      await this.accessibilityService.configureStatusBar(
+        newValue ? Style.Dark : Style.Light,
+        newValue ? ToolbarColourMode.TEAMS : ToolbarColourMode.PRACTICE
+      );
     }
     this.isExitSAMActivated = newValue;
     this.onExitSAMActivatedChanged.emit(newValue);
