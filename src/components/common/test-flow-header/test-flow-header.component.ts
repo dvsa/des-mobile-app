@@ -127,6 +127,8 @@ export class TestFlowHeaderComponent {
    */
   async changeExitSAMValue(newValue: boolean) {
     if (!this.isExitSAMActivated) this.store$.dispatch(ExitSamSelected());
+    this.isExitSAMActivated = newValue;
+    this.onExitSAMActivatedChanged.emit(newValue);
 
     let newStyle: Style = Style.Dark;
     let newToolbarColourMode: ToolbarColourMode = ToolbarColourMode.DARK;
@@ -142,9 +144,6 @@ export class TestFlowHeaderComponent {
     }
 
     await this.accessibilityService.configureStatusBar(newStyle, newToolbarColourMode);
-
-    this.isExitSAMActivated = newValue;
-    this.onExitSAMActivatedChanged.emit(newValue);
   }
 
   async cancelButtonClicked() {
