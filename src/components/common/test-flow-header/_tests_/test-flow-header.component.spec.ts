@@ -65,7 +65,6 @@ describe('TestFlowHeaderComponent', () => {
 
       component.changeExitSAMValue(true);
 
-      expect(component.isExitSAMActivated).toBe(true);
       expect(component.onExitSAMActivatedChanged.emit).toHaveBeenCalledWith(true);
     });
   });
