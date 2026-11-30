@@ -5,6 +5,9 @@ const config: CapacitorConfig = {
   appName: 'DES',
   webDir: 'www',
   plugins: {
+    StatusBar: {
+      overlaysWebView: false,
+    },
     SplashScreen: {
       launchAutoHide: false,
     },

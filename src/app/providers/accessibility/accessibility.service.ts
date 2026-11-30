@@ -21,8 +21,15 @@ export class AccessibilityService {
     this.getTextZoomCallback(this.decimalToPercentage(value));
   };
 
-  configureStatusBar = async (style: Style): Promise<void> => {
+  configureStatusBar = async (style: Style, isPracticeMode = false): Promise<void> => {
     if (Capacitor.isPluginAvailable('StatusBar')) {
+      let toolbarColor = '';
+      if (isPracticeMode) {
+        toolbarColor = getComputedStyle(document.body).getPropertyValue('--gds-yellow').trim();
+      } else {
+        toolbarColor = getComputedStyle(document.body).getPropertyValue('--mes-toolbar-background').trim();
+      }
+      await StatusBar.setBackgroundColor({ color: toolbarColor });
       await StatusBar.setStyle({ style: style });
     }
   };

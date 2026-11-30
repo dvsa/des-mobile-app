@@ -129,7 +129,7 @@ export class TestFlowHeaderComponent {
     if (!this.isExitSAMActivated) this.store$.dispatch(ExitSamSelected());
 
     if (this.isPracticeMode) {
-      await this.accessibilityService.configureStatusBar(newValue ? Style.Dark : Style.Light);
+      await this.accessibilityService.configureStatusBar(newValue ? Style.Dark : Style.Light, true);
     }
     this.isExitSAMActivated = newValue;
     this.onExitSAMActivatedChanged.emit(newValue);

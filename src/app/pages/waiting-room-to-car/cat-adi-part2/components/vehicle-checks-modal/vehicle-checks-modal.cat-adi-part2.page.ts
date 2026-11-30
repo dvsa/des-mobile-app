@@ -145,7 +145,7 @@ export class VehicleChecksCatADIPart2Modal {
 
   async closeModal() {
     if (this.isPracticeMode) {
-      await this.accessibilityService.configureStatusBar(Style.Light);
+      await this.accessibilityService.configureStatusBar(Style.Light, true);
     }
     await this.modalCtrl.dismiss();
   }

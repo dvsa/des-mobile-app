@@ -72,7 +72,7 @@ export class FakeJournalPage extends BasePageComponent {
   }
 
   async ionViewWillEnter() {
-    await this.accessibilityService.configureStatusBar(Style.Light);
+    await this.accessibilityService.configureStatusBar(Style.Light, true);
     await this.orientationMonitorProvider.monitorOrientation();
     regenerateFakeTests();
   }

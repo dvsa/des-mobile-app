@@ -197,7 +197,7 @@ export class CandidateDetailsPage implements OnInit, OnDestroy, ViewDidEnter {
 
   async dismiss(): Promise<void> {
     if (this.isPracticeMode) {
-      await this.accessibilityService.configureStatusBar(Style.Light);
+      await this.accessibilityService.configureStatusBar(Style.Light, true);
     }
     await this.modalController.dismiss().then(() => {
       this.store$.dispatch(

@@ -123,7 +123,7 @@ describe('FakeJournalPage', () => {
       await component.ionViewWillEnter();
 
       expect(component.orientationMonitorProvider.monitorOrientation).toHaveBeenCalled();
-      expect(component.accessibilityService.configureStatusBar).toHaveBeenCalledWith(Style.Light);
+      expect(component.accessibilityService.configureStatusBar).toHaveBeenCalledWith(Style.Light, true);
     });
   });
 });
