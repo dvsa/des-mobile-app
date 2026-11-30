@@ -20,7 +20,7 @@ import {
   IonToolbar,
 } from '@ionic/angular';
 import { Store, select } from '@ngrx/store';
-import { AccessibilityService } from '@providers/accessibility/accessibility.service';
+import { AccessibilityService, ToolbarColourMode } from '@providers/accessibility/accessibility.service';
 import { ReversingDistancesProvider } from '@providers/reversing-distances/reversing-distances';
 import { VehicleDetailsByCategoryProvider } from '@providers/vehicle-details-by-category/vehicle-details-by-category';
 import { StoreModel } from '@shared/models/store.model';
@@ -199,7 +199,7 @@ export class ReverseDiagramPage implements OnInit {
 
   async closeModal() {
     if (this.isPracticeMode) {
-      await this.accessibilityService.configureStatusBar(Style.Light, true);
+      await this.accessibilityService.configureStatusBar(Style.Light, ToolbarColourMode.PRACTICE);
     }
     await this.onClose();
   }

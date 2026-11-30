@@ -51,7 +51,7 @@ import {
   IonToolbar,
   ModalController,
 } from '@ionic/angular';
-import { AccessibilityService } from '@providers/accessibility/accessibility.service';
+import { AccessibilityService, ToolbarColourMode } from '@providers/accessibility/accessibility.service';
 import { FaultCountProvider } from '@providers/fault-count/fault-count';
 import {
   NUMBER_OF_SHOW_ME_QUESTIONS as NUMBER_OF_SHOW_ME_QUESTIONS_TRAILER,
@@ -266,7 +266,7 @@ export class VehicleChecksCatDModal {
 
   async closeModal() {
     if (this.isPracticeMode) {
-      await this.accessibilityService.configureStatusBar(Style.Light, true);
+      await this.accessibilityService.configureStatusBar(Style.Light, ToolbarColourMode.PRACTICE);
     }
     await this.modalCtrl.dismiss();
   }

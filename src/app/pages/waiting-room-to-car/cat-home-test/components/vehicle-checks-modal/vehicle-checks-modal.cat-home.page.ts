@@ -24,7 +24,7 @@ import {
   ModalController,
 } from '@ionic/angular';
 import { Store, select } from '@ngrx/store';
-import { AccessibilityService } from '@providers/accessibility/accessibility.service';
+import { AccessibilityService, ToolbarColourMode } from '@providers/accessibility/accessibility.service';
 import { FaultCountProvider } from '@providers/fault-count/fault-count';
 import { QuestionProvider } from '@providers/question/question';
 import { VehicleChecksQuestion } from '@providers/question/vehicle-checks-question.model';
@@ -164,7 +164,7 @@ export class VehicleChecksCatHomeTestModal {
 
   async closeModal() {
     if (this.isPracticeMode) {
-      await this.accessibilityService.configureStatusBar(Style.Light, true);
+      await this.accessibilityService.configureStatusBar(Style.Light, ToolbarColourMode.PRACTICE);
     }
     await this.modalCtrl.dismiss();
   }

@@ -3,6 +3,12 @@ import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { TextZoom } from '@capacitor/text-zoom';
 
+export enum ToolbarColourMode {
+  DARK = 'dark',
+  PRACTICE = 'practice',
+  TEAMS = 'teams',
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -21,13 +27,22 @@ export class AccessibilityService {
     this.getTextZoomCallback(this.decimalToPercentage(value));
   };
 
-  configureStatusBar = async (style: Style, isPracticeMode = false): Promise<void> => {
+  configureStatusBar = async (
+    style: Style,
+    toolbarColourMode: ToolbarColourMode = ToolbarColourMode.DARK
+  ): Promise<void> => {
     if (Capacitor.isPluginAvailable('StatusBar')) {
       let toolbarColor = '';
-      if (isPracticeMode) {
-        toolbarColor = getComputedStyle(document.body).getPropertyValue('--gds-yellow').trim();
-      } else {
-        toolbarColor = getComputedStyle(document.body).getPropertyValue('--mes-toolbar-background').trim();
+      switch (toolbarColourMode) {
+        case ToolbarColourMode.PRACTICE:
+          toolbarColor = getComputedStyle(document.body).getPropertyValue('--gds-yellow').trim();
+          break;
+        case ToolbarColourMode.DARK:
+          toolbarColor = getComputedStyle(document.body).getPropertyValue('--mes-toolbar-background').trim();
+          break;
+        case ToolbarColourMode.TEAMS:
+          toolbarColor = getComputedStyle(document.body).getPropertyValue('--escape-SAM-Purple').trim();
+          break;
       }
       await StatusBar.setBackgroundColor({ color: toolbarColor });
       await StatusBar.setStyle({ style: style });

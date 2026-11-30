@@ -29,7 +29,7 @@ import {
   ViewDidEnter,
 } from '@ionic/angular';
 import { Store } from '@ngrx/store';
-import { AccessibilityService } from '@providers/accessibility/accessibility.service';
+import { AccessibilityService, ToolbarColourMode } from '@providers/accessibility/accessibility.service';
 import { SlotProvider } from '@providers/slot/slot';
 import { getFormattedApplicationReference } from '@shared/helpers/formatters';
 import { StoreModel } from '@shared/models/store.model';
@@ -197,7 +197,7 @@ export class CandidateDetailsPage implements OnInit, OnDestroy, ViewDidEnter {
 
   async dismiss(): Promise<void> {
     if (this.isPracticeMode) {
-      await this.accessibilityService.configureStatusBar(Style.Light, true);
+      await this.accessibilityService.configureStatusBar(Style.Light, ToolbarColourMode.PRACTICE);
     }
     await this.modalController.dismiss().then(() => {
       this.store$.dispatch(

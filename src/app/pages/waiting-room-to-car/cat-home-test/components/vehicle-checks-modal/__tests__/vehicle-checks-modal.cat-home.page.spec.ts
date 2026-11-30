@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MotCardComponent } from '@pages/waiting-room-to-car/components/mot-components/mot-card/mot-card.component';
 import { MotNoEvidenceConfirmationComponent } from '@pages/waiting-room-to-car/components/mot-components/mot-no-evidence-confirmation/mot-no-evidence-confirmation';
 import { PracticeModeMOTModal } from '@pages/waiting-room-to-car/components/mot-components/practice-mode-mot-modal/practice-mode-mot-modal.component';
+import { ToolbarColourMode } from '@providers/accessibility/accessibility.service';
 import { AuthenticationProviderMock } from '@providers/authentication/__mocks__/authentication.mock';
 import { AuthenticationProvider } from '@providers/authentication/authentication';
 import { DateTimeProviderMock } from '@providers/date-time/__mocks__/date-time.mock';
@@ -165,7 +166,10 @@ describe('VehicleChecksCatHomeTestModal', () => {
         vi.spyOn(component.accessibilityService, 'configureStatusBar').mockReturnValue(undefined);
         component.isPracticeMode = true;
         await component.onClose().then(() => {
-          expect(component.accessibilityService.configureStatusBar).toHaveBeenCalledWith(Style.Light, true);
+          expect(component.accessibilityService.configureStatusBar).toHaveBeenCalledWith(
+            Style.Light,
+            ToolbarColourMode.PRACTICE
+          );
           expect(component.modalCtrl.dismiss).toHaveBeenCalled();
         });
       });
@@ -216,7 +220,10 @@ describe('VehicleChecksCatHomeTestModal', () => {
         vi.spyOn(component.modalCtrl, 'dismiss').mockReturnValue(undefined);
         component.isPracticeMode = true;
         await component.onSubmit().then(() => {
-          expect(component.accessibilityService.configureStatusBar).toHaveBeenCalledWith(Style.Light, true);
+          expect(component.accessibilityService.configureStatusBar).toHaveBeenCalledWith(
+            Style.Light,
+            ToolbarColourMode.PRACTICE
+          );
           expect(component.modalCtrl.dismiss).toHaveBeenCalled();
         });
       });
