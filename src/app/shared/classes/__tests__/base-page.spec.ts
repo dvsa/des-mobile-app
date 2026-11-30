@@ -172,7 +172,7 @@ describe('BasePageComponent', () => {
   describe('ionViewDidLeave', () => {
     it('should set escapeFromSam to false', () => {
       basePageComponent.ionViewDidLeave();
-      expect(basePageComponent.isExitSAMBannerActivated).toBe(false);
+      expect(basePageComponent.isExitSAMBannerActivated()).toBe(false);
     });
   });
 
@@ -389,7 +389,7 @@ describe('BasePageComponent', () => {
 
     it('should set isExitSAMBannerActivated to false', () => {
       basePageComponent.ionViewDidLeave();
-      expect(basePageComponent.isExitSAMBannerActivated).toBe(false);
+      expect(basePageComponent.isExitSAMBannerActivated()).toBe(false);
     });
   });
 });

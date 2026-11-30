@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, effect, signal } from '@angular/core';
 import { OpenURLResult } from '@capacitor/app-launcher';
 import { Style } from '@capacitor/status-bar';
 import { ExitSamBanner } from '@components/common/exit-sam/exit-sam-banner/exit-sam-banner';
@@ -67,7 +67,7 @@ export class TestFlowHeaderComponent {
   @Input() shouldAuthenticateOnTestEnd = true;
   @Input() shouldShowCloseButton = false;
   @Input() shouldShowEscapeFromSamButton = false;
-  @Input() isExitSAMActivated = false;
+  @Input() isExitSAMActivated = signal(false);
 
   @Input() pageName: string;
   @Input() testCategory: string;
@@ -105,7 +105,11 @@ export class TestFlowHeaderComponent {
     public store$: Store<StoreModel>,
     public exitSAMProvider: ExitSAMProvider,
     public accessibilityService: AccessibilityService
-  ) {}
+  ) {
+    effect(async () => {
+      await this.changeExitSAMValue(this.isExitSAMActivated());
+    });
+  }
 
   /**
    * Handles the end test button click event.
@@ -126,8 +130,7 @@ export class TestFlowHeaderComponent {
    * @param newValue - New activation status.
    */
   async changeExitSAMValue(newValue: boolean) {
-    if (!this.isExitSAMActivated) this.store$.dispatch(ExitSamSelected());
-    this.isExitSAMActivated = newValue;
+    if (!newValue) this.store$.dispatch(ExitSamSelected());
     this.onExitSAMActivatedChanged.emit(newValue);
 
     let newStyle: Style = Style.Dark;

@@ -1,4 +1,4 @@
-import { Inject, Injector } from '@angular/core';
+import { Inject, Injector, signal } from '@angular/core';
 import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
 import { KeepAwake as Insomnia } from '@capacitor-community/keep-awake';
 import { OrientationType, ScreenOrientation } from '@capawesome/capacitor-screen-orientation';
@@ -28,7 +28,7 @@ export abstract class BasePageComponent {
   public logHelper = this.injector.get(LogHelper);
   public store$ = this.injector.get<Store<StoreModel>>(Store);
 
-  public isExitSAMBannerActivated = false;
+  public isExitSAMBannerActivated = signal(false);
   public returnToAppSubscription: Subscription = null;
   public leaveAppSubscription: Subscription = null;
 
@@ -135,7 +135,7 @@ export abstract class BasePageComponent {
     if (this.returnToAppSubscription) {
       this.destroyReturnToAppSubscription();
     }
-    this.isExitSAMBannerActivated = false;
+    this.isExitSAMBannerActivated.set(false);
   }
 
   /**
@@ -219,7 +219,7 @@ export abstract class BasePageComponent {
   }
 
   isSamActivatedChanged(isActive: boolean): void {
-    this.isExitSAMBannerActivated = isActive;
+    this.isExitSAMBannerActivated.set(isActive);
   }
 
   onUsedExitSam(): void {
