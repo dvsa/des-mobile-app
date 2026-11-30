@@ -165,7 +165,7 @@ describe('VehicleChecksCatHomeTestModal', () => {
         vi.spyOn(component.accessibilityService, 'configureStatusBar').mockReturnValue(undefined);
         component.isPracticeMode = true;
         await component.onClose().then(() => {
-          expect(component.accessibilityService.configureStatusBar).toHaveBeenCalledWith(Style.Light);
+          expect(component.accessibilityService.configureStatusBar).toHaveBeenCalledWith(Style.Light, true);
           expect(component.modalCtrl.dismiss).toHaveBeenCalled();
         });
       });
@@ -216,7 +216,7 @@ describe('VehicleChecksCatHomeTestModal', () => {
         vi.spyOn(component.modalCtrl, 'dismiss').mockReturnValue(undefined);
         component.isPracticeMode = true;
         await component.onSubmit().then(() => {
-          expect(component.accessibilityService.configureStatusBar).toHaveBeenCalledWith(Style.Light);
+          expect(component.accessibilityService.configureStatusBar).toHaveBeenCalledWith(Style.Light, true);
           expect(component.modalCtrl.dismiss).toHaveBeenCalled();
         });
       });

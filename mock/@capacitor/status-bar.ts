@@ -3,6 +3,10 @@ export const StatusBar = {
     return Promise.resolve();
   },
 
+  async setBackgroundColor(opts: BackgroundColorOptions): Promise<void> {
+    return Promise.resolve();
+  },
+
   async hide(opts?: AnimationOptions): Promise<void> {
     return Promise.resolve();
   },
@@ -13,7 +17,7 @@ export const StatusBar = {
 };
 export enum Style {
   Dark = 'DARK',
-  Light = 'LIGHT'
+  Light = 'LIGHT',
 }
 
 export enum Animation {
@@ -22,6 +26,10 @@ export enum Animation {
 
 interface StyleOptions {
   style: Style;
+}
+
+interface BackgroundColorOptions {
+  color: string;
 }
 
 interface AnimationOptions {

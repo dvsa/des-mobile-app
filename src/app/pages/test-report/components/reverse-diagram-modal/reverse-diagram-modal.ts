@@ -199,7 +199,7 @@ export class ReverseDiagramPage implements OnInit {
 
   async closeModal() {
     if (this.isPracticeMode) {
-      await this.accessibilityService.configureStatusBar(Style.Light);
+      await this.accessibilityService.configureStatusBar(Style.Light, true);
     }
     await this.onClose();
   }

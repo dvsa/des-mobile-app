@@ -51,13 +51,13 @@ export class PracticeTestReportCardComponent {
       case ModalEvent.FAULT:
         this.store$.dispatch(StartTestReportPracticeTest(this.slotId));
         this.store$.dispatch(TellMeQuestionDrivingFault());
-        await this.accessibilityService.configureStatusBar(Style.Light);
+        await this.accessibilityService.configureStatusBar(Style.Light, true);
         await this.routeByCat.navigateToPage(TestFlowPageNames.TEST_REPORT_PAGE, TestCategory.B);
         break;
       case ModalEvent.NO_FAULT:
         this.store$.dispatch(StartTestReportPracticeTest(this.slotId));
         this.store$.dispatch(TellMeQuestionCorrect());
-        await this.accessibilityService.configureStatusBar(Style.Light);
+        await this.accessibilityService.configureStatusBar(Style.Light, true);
         await this.routeByCat.navigateToPage(TestFlowPageNames.TEST_REPORT_PAGE, TestCategory.B);
         break;
       case ModalEvent.CANCEL:
