@@ -128,12 +128,21 @@ export class TestFlowHeaderComponent {
   async changeExitSAMValue(newValue: boolean) {
     if (!this.isExitSAMActivated) this.store$.dispatch(ExitSamSelected());
 
+    let newStyle: Style = Style.Dark;
+    let newToolbarColourMode: ToolbarColourMode = ToolbarColourMode.DARK;
+
+    // If we are in practice mode, we need to change the toolbar colour and style based on the new value of isExitSAMActivated
     if (this.isPracticeMode) {
-      await this.accessibilityService.configureStatusBar(
-        newValue ? Style.Dark : Style.Light,
-        newValue ? ToolbarColourMode.TEAMS : ToolbarColourMode.PRACTICE
-      );
+      newStyle = newValue ? Style.Dark : Style.Light;
+      newToolbarColourMode = newValue ? ToolbarColourMode.TEAMS : ToolbarColourMode.PRACTICE;
+    } else {
+      //If not, we only need to change the toolbar colour
+      newStyle = Style.Dark;
+      newToolbarColourMode = newValue ? ToolbarColourMode.TEAMS : ToolbarColourMode.DARK;
     }
+
+    await this.accessibilityService.configureStatusBar(newStyle, newToolbarColourMode);
+
     this.isExitSAMActivated = newValue;
     this.onExitSAMActivatedChanged.emit(newValue);
   }
@@ -142,6 +151,7 @@ export class TestFlowHeaderComponent {
     this.store$.dispatch(ExitSAMCancelButtonClicked());
     await this.changeExitSAMValue(false);
   }
+
   /**
    * Opens the DES unlocked modal.
    */
