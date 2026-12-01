@@ -226,7 +226,7 @@ export abstract class BasePageComponent {
     this.store$.dispatch(SetHasExitedApp());
   }
 
-  private reportLog = (method: string, error: unknown): void => {
+  protected reportLog = (method: string, error: unknown): void => {
     const page = get(this.route.snapshot, '_routerState.url', 'Unknown Page');
 
     this.store$.dispatch(

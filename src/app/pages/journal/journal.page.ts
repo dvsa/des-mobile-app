@@ -318,6 +318,7 @@ export class JournalPage extends BasePageComponent implements OnInit {
 
   showError = async (error: MesError) => {
     if (error === undefined || error.message === '') return;
+    this.reportLog('showing error on journal page', error);
     // Modals are at the same level as the ion-nav so are not getting the zoom level class,
     // this needs to be passed in the create options.
 
