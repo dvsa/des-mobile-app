@@ -63,7 +63,7 @@ describe('TestFlowHeaderComponent', () => {
     it('should change isExitSAMActivated and emit onExitSAMActivatedChanged event', () => {
       vi.spyOn(component.onExitSAMActivatedChanged, 'emit').mockReturnValue(undefined);
 
-      component.changeExitSAMValue(true);
+      component.exitSAMValueChanged(true);
 
       expect(component.onExitSAMActivatedChanged.emit).toHaveBeenCalledWith(true);
     });
