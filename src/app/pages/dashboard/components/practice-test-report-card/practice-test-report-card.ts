@@ -7,7 +7,7 @@ import { Store } from '@ngrx/store';
 import { PracticeTestModal } from '@pages/dashboard/components/practice-test-modal/practice-test-modal';
 import { ModalEvent } from '@pages/dashboard/components/practice-test-modal/practice-test-modal.constants';
 import { TestFlowPageNames } from '@pages/page-names.constants';
-import { AccessibilityService } from '@providers/accessibility/accessibility.service';
+import { AccessibilityService, ToolbarColourMode } from '@providers/accessibility/accessibility.service';
 import { RouteByCategoryProvider } from '@providers/route-by-category/route-by-category';
 import { StoreModel } from '@shared/models/store.model';
 import { testReportPracticeModeSlot } from '@store/tests/__mocks__/tests.mock';
@@ -51,13 +51,13 @@ export class PracticeTestReportCardComponent {
       case ModalEvent.FAULT:
         this.store$.dispatch(StartTestReportPracticeTest(this.slotId));
         this.store$.dispatch(TellMeQuestionDrivingFault());
-        await this.accessibilityService.configureStatusBar(Style.Light);
+        await this.accessibilityService.configureStatusBar(Style.Light, ToolbarColourMode.PRACTICE);
         await this.routeByCat.navigateToPage(TestFlowPageNames.TEST_REPORT_PAGE, TestCategory.B);
         break;
       case ModalEvent.NO_FAULT:
         this.store$.dispatch(StartTestReportPracticeTest(this.slotId));
         this.store$.dispatch(TellMeQuestionCorrect());
-        await this.accessibilityService.configureStatusBar(Style.Light);
+        await this.accessibilityService.configureStatusBar(Style.Light, ToolbarColourMode.PRACTICE);
         await this.routeByCat.navigateToPage(TestFlowPageNames.TEST_REPORT_PAGE, TestCategory.B);
         break;
       case ModalEvent.CANCEL:

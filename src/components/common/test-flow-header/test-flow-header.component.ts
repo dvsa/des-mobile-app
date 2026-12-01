@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, effect, signal } from '@angular/core';
 import { OpenURLResult } from '@capacitor/app-launcher';
 import { Style } from '@capacitor/status-bar';
 import { ExitSamBanner } from '@components/common/exit-sam/exit-sam-banner/exit-sam-banner';
@@ -27,7 +27,7 @@ import {
 } from '@ionic/angular';
 import { Platform } from '@ionic/angular';
 import { Store } from '@ngrx/store';
-import { AccessibilityService } from '@providers/accessibility/accessibility.service';
+import { AccessibilityService, ToolbarColourMode } from '@providers/accessibility/accessibility.service';
 import { DeviceProvider } from '@providers/device/device';
 import { ExitSAMFlowResult, ExitSAMMethodUsed, ExitSAMProvider } from '@providers/exitSAM/exitSAM';
 import { StoreModel } from '@shared/models/store.model';
@@ -67,7 +67,7 @@ export class TestFlowHeaderComponent {
   @Input() shouldAuthenticateOnTestEnd = true;
   @Input() shouldShowCloseButton = false;
   @Input() shouldShowEscapeFromSamButton = false;
-  @Input() isExitSAMActivated = false;
+  @Input() isExitSAMActivated = signal(false);
 
   @Input() pageName: string;
   @Input() testCategory: string;
@@ -105,7 +105,11 @@ export class TestFlowHeaderComponent {
     public store$: Store<StoreModel>,
     public exitSAMProvider: ExitSAMProvider,
     public accessibilityService: AccessibilityService
-  ) {}
+  ) {
+    effect(async () => {
+      await this.exitSAMValueChanged(this.isExitSAMActivated());
+    });
+  }
 
   /**
    * Handles the end test button click event.
@@ -125,20 +129,35 @@ export class TestFlowHeaderComponent {
    * Changes the Exit SAM activation status, changing the toolbar to dark if we were in practice mode previously.
    * @param newValue - New activation status.
    */
-  async changeExitSAMValue(newValue: boolean) {
-    if (!this.isExitSAMActivated) this.store$.dispatch(ExitSamSelected());
-
-    if (this.isPracticeMode) {
-      await this.accessibilityService.configureStatusBar(newValue ? Style.Dark : Style.Light);
-    }
-    this.isExitSAMActivated = newValue;
+  async exitSAMValueChanged(newValue: boolean) {
+    if (!newValue) this.store$.dispatch(ExitSamSelected());
     this.onExitSAMActivatedChanged.emit(newValue);
+
+    let newStyle: Style = Style.Dark;
+    let newToolbarColourMode: ToolbarColourMode = ToolbarColourMode.DARK;
+
+    // If we are in practice mode, we need to change the toolbar colour and style based on the new value of isExitSAMActivated
+    if (this.isPracticeMode) {
+      newStyle = newValue ? Style.Dark : Style.Light;
+      newToolbarColourMode = newValue ? ToolbarColourMode.TEAMS : ToolbarColourMode.PRACTICE;
+    } else {
+      //If not, we only need to change the toolbar colour
+      newStyle = Style.Dark;
+      newToolbarColourMode = newValue ? ToolbarColourMode.TEAMS : ToolbarColourMode.DARK;
+    }
+
+    await this.accessibilityService.configureStatusBar(newStyle, newToolbarColourMode);
   }
 
-  async cancelButtonClicked() {
+  cancelButtonClicked() {
     this.store$.dispatch(ExitSAMCancelButtonClicked());
-    await this.changeExitSAMValue(false);
+    this.changeExitSAMValue(false);
   }
+
+  changeExitSAMValue(newValue: boolean) {
+    this.isExitSAMActivated.set(newValue);
+  }
+
   /**
    * Opens the DES unlocked modal.
    */
