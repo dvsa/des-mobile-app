@@ -52,7 +52,7 @@ import { map } from 'rxjs/operators';
 import { AsyncPipe } from '@angular/common';
 import { Style } from '@capacitor/status-bar';
 import { WarningBannerComponent } from '@components/common/warning-banner/warning-banner';
-import { AccessibilityService } from '@providers/accessibility/accessibility.service';
+import { AccessibilityService, ToolbarColourMode } from '@providers/accessibility/accessibility.service';
 import { isAnyOf } from '@shared/helpers/simplifiers';
 import {
   NUMBER_OF_SHOW_ME_QUESTIONS as NUMBER_OF_SHOW_ME_QUESTIONS_TRAILER,
@@ -239,7 +239,7 @@ export class VehicleChecksCatCModal {
 
   async closeModal() {
     if (this.isPracticeMode) {
-      await this.accessibilityService.configureStatusBar(Style.Light);
+      await this.accessibilityService.configureStatusBar(Style.Light, ToolbarColourMode.PRACTICE);
     }
     await this.modalCtrl.dismiss();
   }

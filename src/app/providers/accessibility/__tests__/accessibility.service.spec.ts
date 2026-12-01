@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
-import { AccessibilityService } from '@providers/accessibility/accessibility.service';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AccessibilityService, ToolbarColourMode } from '@providers/accessibility/accessibility.service';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('AccessibilityService', () => {
   let accessibilityService: AccessibilityService;
@@ -59,11 +59,54 @@ describe('AccessibilityService', () => {
   });
 
   describe('configureStatusBar', () => {
-    it('should set status bar styles when plugin is available', async () => {
-      vi.spyOn(StatusBar, 'setStyle').mockReturnValue(undefined);
+    beforeEach(() => {
+      document.body.style.setProperty('--mes-toolbar-background', '#212121');
+      document.body.style.setProperty('--gds-yellow', '#ffdd00');
+      vi.spyOn(StatusBar, 'setBackgroundColor').mockResolvedValue(undefined);
+      vi.spyOn(StatusBar, 'setStyle').mockResolvedValue(undefined);
+    });
+
+    afterEach(() => {
+      document.body.style.removeProperty('--mes-toolbar-background');
+      document.body.style.removeProperty('--gds-yellow');
+      vi.restoreAllMocks();
+    });
+
+    it('sets the toolbar color and style by default', async () => {
       vi.spyOn(Capacitor, 'isPluginAvailable').mockReturnValue(true);
+
       await accessibilityService.configureStatusBar(Style.Dark);
+
+      expect(Capacitor.isPluginAvailable).toHaveBeenCalledWith('StatusBar');
+      expect(StatusBar.setBackgroundColor).toHaveBeenCalledWith({ color: '#212121' });
       expect(StatusBar.setStyle).toHaveBeenCalledWith({ style: Style.Dark });
+    });
+
+    it('sets the practice color and requested style in practice mode', async () => {
+      vi.spyOn(Capacitor, 'isPluginAvailable').mockReturnValue(true);
+
+      await accessibilityService.configureStatusBar(Style.Light, ToolbarColourMode.PRACTICE);
+
+      expect(StatusBar.setBackgroundColor).toHaveBeenCalledWith({ color: '#ffdd00' });
+      expect(StatusBar.setStyle).toHaveBeenCalledWith({ style: Style.Light });
+    });
+
+    it('does not call the plugin when it is unavailable', async () => {
+      vi.spyOn(Capacitor, 'isPluginAvailable').mockReturnValue(false);
+
+      await accessibilityService.configureStatusBar(Style.Dark, ToolbarColourMode.PRACTICE);
+
+      expect(StatusBar.setBackgroundColor).not.toHaveBeenCalled();
+      expect(StatusBar.setStyle).not.toHaveBeenCalled();
+    });
+
+    it('propagates background color errors without setting the style', async () => {
+      vi.spyOn(Capacitor, 'isPluginAvailable').mockReturnValue(true);
+      const error = new Error('Unable to set background color');
+      vi.mocked(StatusBar.setBackgroundColor).mockRejectedValue(error);
+
+      await expect(accessibilityService.configureStatusBar(Style.Dark)).rejects.toThrow(error);
+      expect(StatusBar.setStyle).not.toHaveBeenCalled();
     });
   });
 

@@ -1,4 +1,4 @@
-@if (isExitSAMActivated) {
+@if (isExitSAMActivated()) {
   <ion-row>
     <exit-sam-banner
       [pageTitle]="pageName"
@@ -11,10 +11,10 @@
   </ion-row>
 }
 
-@if (!displayExitPracticeMode && !isExitSAMActivated && isPracticeMode) {
+@if (!displayExitPracticeMode && !isExitSAMActivated() && isPracticeMode) {
   <practice-mode-banner class="row-height-34 no-vertical-padding"></practice-mode-banner>
 }
-@if (!isExitSAMActivated && !displayExitPracticeMode) {
+@if (!isExitSAMActivated() && !displayExitPracticeMode) {
   <ion-row class="min-height-42">
     <ion-col size="40" class="padding-left display-flex ion-align-items-center">
       <ion-label
@@ -54,7 +54,7 @@
           <ion-buttons>
             <exit-sam-button
               [pageTitle]="pageName"
-              [isButtonActive]="isExitSAMActivated"
+              [isButtonActive]="isExitSAMActivated()"
               (samEscaped)="disableSAMAndExit($event)"
               (escapeSamButtonClicked)="changeExitSAMValue($event)">
             </exit-sam-button>
