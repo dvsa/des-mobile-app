@@ -107,7 +107,7 @@ export class TestFlowHeaderComponent {
     public accessibilityService: AccessibilityService
   ) {
     effect(async () => {
-      await this.changeExitSAMValue(this.isExitSAMActivated());
+      await this.exitSAMValueChanged(this.isExitSAMActivated());
     });
   }
 
@@ -129,7 +129,7 @@ export class TestFlowHeaderComponent {
    * Changes the Exit SAM activation status, changing the toolbar to dark if we were in practice mode previously.
    * @param newValue - New activation status.
    */
-  async changeExitSAMValue(newValue: boolean) {
+  async exitSAMValueChanged(newValue: boolean) {
     if (!newValue) this.store$.dispatch(ExitSamSelected());
     this.onExitSAMActivatedChanged.emit(newValue);
 
@@ -149,9 +149,13 @@ export class TestFlowHeaderComponent {
     await this.accessibilityService.configureStatusBar(newStyle, newToolbarColourMode);
   }
 
-  async cancelButtonClicked() {
+  cancelButtonClicked() {
     this.store$.dispatch(ExitSAMCancelButtonClicked());
-    await this.changeExitSAMValue(false);
+    this.changeExitSAMValue(false);
+  }
+
+  changeExitSAMValue(newValue: boolean) {
+    this.isExitSAMActivated.set(newValue);
   }
 
   /**
