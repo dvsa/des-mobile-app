@@ -1,10 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
-import { SlotDetail } from '@dvsa/mes-journal-schema';
+import { SlotDetail, TestSlot } from '@dvsa/mes-journal-schema';
 import { TestCategory } from '@dvsa/mes-test-schema/category-definitions/common/test-category';
-import { Store, StoreModule } from '@ngrx/store';
-import { Subscription } from 'rxjs';
+import { Store, StoreModule, select } from '@ngrx/store';
+import { Subscription, firstValueFrom } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MockAppComponent } from '@app/__mocks__/app.component.mock';
@@ -27,10 +27,17 @@ import { DateTime, Duration } from '@shared/helpers/date-time';
 import { ActivityCodes } from '@shared/models/activity-codes';
 import { StoreModel } from '@shared/models/store.model';
 import { JournalModel } from '@store/journal/journal.model';
+import { candidateMock } from '@store/tests/__mocks__/tests.mock';
+import { SetActivityCode } from '@store/tests/activity-code/activity-code.actions';
 import { SetExaminerBooked } from '@store/tests/examiner-booked/examiner-booked.actions';
 import { SetExaminerConducted } from '@store/tests/examiner-conducted/examiner-conducted.actions';
+import { PopulateCandidateDetails } from '@store/tests/journal-data/common/candidate/candidate.actions';
+import { PopulateTestCentre } from '@store/tests/journal-data/common/test-centre/test-centre.actions';
+import { PopulateTestSlotAttributes } from '@store/tests/journal-data/common/test-slot-attributes/test-slot-attributes.actions';
+import { extractTestSlotAttributes } from '@store/tests/journal-data/common/test-slot-attributes/test-slot-attributes.selector';
 import { TestStatus } from '@store/tests/test-status/test-status.model';
-import { ActivateTest, RemoveTestBySlotId, StartTest } from '@store/tests/tests.actions';
+import { ActivateTest, LoadPersistedTestsSuccess, RemoveTestBySlotId, StartTest } from '@store/tests/tests.actions';
+import { getTests, testsReducer } from '@store/tests/tests.reducer';
 
 import { AutosaveStatusComponent } from '@components/test-slot/autosave-status/autosave-status';
 import { IntegrityMarkerComponent } from '@components/test-slot/integrity-marker/integrity-marker';
@@ -932,5 +939,54 @@ describe('TestOutcomeComponent', () => {
       component.ionViewDidLeave();
       expect(component.subscription.unsubscribe).toHaveBeenCalled();
     });
+  });
+});
+
+describe('resuming a saved Category B test', () => {
+  it('keeps test data when the resume button activates an unchanged slot', async () => {
+    TestBed.configureTestingModule({
+      imports: [StoreModule.forRoot({ tests: testsReducer }), TestOutcomeComponent],
+      providers: [
+        { provide: Router, useClass: RouterMock },
+        { provide: RouteByCategoryProvider, useClass: RouteByCategoryProviderMock },
+        { provide: ModalController, useClass: ModalControllerMock },
+        { provide: AccessibilityService, useClass: AccessibilityServiceMock },
+        CategoryWhitelistProvider,
+      ],
+    });
+
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const store = TestBed.inject(Store);
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const component = TestBed.createComponent(TestOutcomeComponent).componentInstance;
+    const centre = { centreId: 1, costCode: 'TEST' };
+    const slot: TestSlot = {
+      slotDetail: { slotId: 123, start: '2026-01-01T10:00:00Z', duration: 57 },
+      booking: { candidate: candidateMock, application: { testCategory: TestCategory.B } },
+      testCentre: centre,
+    };
+
+    store.dispatch(StartTest(123, TestCategory.B));
+    store.dispatch(PopulateCandidateDetails(slot.booking.candidate));
+    store.dispatch(PopulateTestCentre(centre));
+    store.dispatch(PopulateTestSlotAttributes(extractTestSlotAttributes(slot)));
+    store.dispatch(SetActivityCode('1'));
+    const persisted = await firstValueFrom(store.pipe(select(getTests)));
+    store.dispatch(LoadPersistedTestsSuccess(JSON.parse(JSON.stringify(persisted))));
+    const dispatch = vi.spyOn(store, 'dispatch');
+    component.slot = slot;
+    component.slotDetail = slot.slotDetail;
+    component.category = TestCategory.B;
+    component.testStatus = TestStatus.Started;
+
+    await component.resumeTest();
+
+    const state = await firstValueFrom(store.pipe(select(getTests)));
+    expect(dispatch).toHaveBeenCalledWith(ActivateTest(123, TestCategory.B));
+    expect(dispatch).not.toHaveBeenCalledWith(RemoveTestBySlotId(123));
+    expect(state.currentTest.slotId).toBe('123');
+    expect(state.startedTests['123'].journalData.candidate.candidateName).toEqual(candidateMock.candidateName);
+    expect(state.startedTests['123'].activityCode).toBe('1');
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith([TestFlowPageNames.WAITING_ROOM_PAGE]);
   });
 });

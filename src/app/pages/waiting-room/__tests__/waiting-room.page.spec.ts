@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Store, StoreModule } from '@ngrx/store';
 import { TranslateService } from '@ngx-translate/core';
 import { MockComponent } from 'ng-mocks';
-import { Observable, Subscription } from 'rxjs';
+import { Observable, Subscription, firstValueFrom } from 'rxjs';
 
 import { CandidateSectionComponent } from '@components/common/candidate-section/candidate-section';
 import { EndTestLinkComponent } from '@components/common/end-test-link/end-test-link';
@@ -20,7 +20,7 @@ import { PracticeModeOptionsBar } from '@components/common/practice-mode-options
 import { LockScreenIndicator } from '@components/common/screen-lock-indicator/lock-screen-indicator';
 import { SignatureComponent } from '@components/common/signature/signature';
 import { provideBasePageMocks } from '@mocks/test-providers';
-import { provideMockStore } from '@ngrx/store/testing';
+import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { GetCandidateLicenceData } from '@pages/candidate-licence/candidate-licence.actions';
 import { TestFlowPageNames } from '@pages/page-names.constants';
 
@@ -35,6 +35,7 @@ import { StoreModel } from '@shared/models/store.model';
 import { candidateMock } from '@store/tests/__mocks__/tests.mock';
 import * as communicationPreferenceActions from '@store/tests/communication-preferences/communication-preferences.actions';
 import { Language } from '@store/tests/communication-preferences/communication-preferences.model';
+import { PopulateCandidateDetails } from '@store/tests/journal-data/common/candidate/candidate.actions';
 import { CbtNumberChanged } from '@store/tests/pre-test-declarations/cat-a/pre-test-declarations.cat-a.actions';
 import * as preTestDeclarationsActions from '@store/tests/pre-test-declarations/pre-test-declarations.actions';
 import {
@@ -42,7 +43,9 @@ import {
   ToggleResidencyDeclaration,
 } from '@store/tests/pre-test-declarations/pre-test-declarations.actions';
 import { initialState as preTestDeclarationInitialState } from '@store/tests/pre-test-declarations/pre-test-declarations.reducer';
+import { ActivateTest, LoadPersistedTestsSuccess, StartTest } from '@store/tests/tests.actions';
 import { TestsModel } from '@store/tests/tests.model';
+import { testsReducer } from '@store/tests/tests.reducer';
 import { CBTNumberComponent } from '../components/cbt-number/cbt-number';
 import { ConductedLanguageComponent } from '../components/conducted-language/conducted-language';
 import { InsuranceDeclarationComponent } from '../components/insurance-declaration/insurance-declaration';
@@ -344,6 +347,25 @@ describe('WaitingRoomPage', () => {
         component.pageState.showManoeuvresPassCertNumber$.subscribe((res) => expect(res).toEqual(true));
         component.pageState.showCbtNumber$.subscribe((res) => expect(res).toEqual(false));
         component.pageState.showResidencyDec$.subscribe((res) => expect(res).toEqual(true));
+      });
+
+      it('shows saved candidate data when a current test is resumed and the page is re-entered', async () => {
+        const mockStore = TestBed.inject(MockStore<StoreModel>);
+        let tests = testsReducer(undefined, StartTest(123, TestCategory.B));
+        tests = testsReducer(tests, PopulateCandidateDetails(candidateMock));
+        tests = testsReducer(undefined, LoadPersistedTestsSuccess(tests));
+        mockStore.setState({ ...initialState, tests });
+        component.ngOnInit();
+        component.ionViewWillEnter();
+
+        expect(await firstValueFrom(component.pageState.candidateName$)).toBe('Miss Practice Mode');
+        component.ionViewDidLeave();
+        const resumed = testsReducer(tests, ActivateTest(123, TestCategory.B));
+        mockStore.setState({ ...initialState, tests: resumed });
+        component.ionViewWillEnter();
+
+        expect(await firstValueFrom(component.pageState.candidateName$)).toBe('Miss Practice Mode');
+        expect(await firstValueFrom(component.pageState.testCategory$)).toBe(TestCategory.B);
       });
     });
 

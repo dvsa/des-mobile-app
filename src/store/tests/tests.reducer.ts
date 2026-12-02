@@ -1,11 +1,10 @@
 import { TestCategory } from '@dvsa/mes-test-schema/category-definitions/common/test-category';
 import { get } from 'lodash-es';
 
-import { Action, createFeatureSelector } from '@ngrx/store';
+import { Action, createFeatureSelector, createReducer, on } from '@ngrx/store';
 import * as fakeJournalActions from '@pages/fake-journal/fake-journal.actions';
 import { end2endPracticeSlotId, testReportPracticeSlotId } from '@shared/mocks/test-slot-ids.mock';
 import * as testsActions from './tests.actions';
-import { LoadPersistedTestsSuccess, LoadRemoteTests } from './tests.actions';
 import { TestsModel } from './tests.model';
 
 import { TestResultSchemasUnion } from '@dvsa/mes-test-schema/categories';
@@ -64,18 +63,24 @@ const deriveCategory = (state: TestsModel, action: Action, slotId: string | null
 };
 
 const createStateObject = (state: TestsModel, action: Action, slotId: string, category: TestCategory): TestsModel => {
+  const previousTest = state.startedTests[slotId];
+
+  const test = testsReducerFactory(category, action, previousTest);
+  const testStatus = testStatusReducer(state.testStatus, action);
+  const currentTest = state.currentTest?.slotId === slotId ? state.currentTest : { slotId };
+
+  // If the test, testStatus, and currentTest are all unchanged, return the existing state to avoid unnecessary re-renders
+  if (test === previousTest && testStatus === state.testStatus && currentTest === state.currentTest) {
+    return state;
+  }
+
+  // Update the state with the new test, testStatus, and currentTest values
   return {
     ...state,
-    startedTests: {
-      ...state.startedTests,
-      [slotId]: {
-        ...testsReducerFactory(category, action, state.startedTests[slotId]),
-      },
-    },
-    currentTest: {
-      slotId,
-    },
-    testStatus: testStatusReducer(state.testStatus, action),
+    // Only update the startedTests for the specific slotId if the test has changed
+    startedTests: test === previousTest ? state.startedTests : { ...state.startedTests, [slotId]: test },
+    currentTest,
+    testStatus,
   };
 };
 
@@ -137,46 +142,46 @@ const removeStartedTest = (state: TestsModel, slotId: number): TestsModel => {
   };
 };
 
+const lifecycleHandlers = [
+  on(testsActions.UnloadTests, () => initialState),
+  on(testsActions.DeletePracticeModeTests, (state: TestsModel) =>
+    Object.keys(state.startedTests)
+      .filter((key) => key.startsWith(end2endPracticeSlotId) || key.startsWith(testReportPracticeSlotId))
+      .reduce((updatedState, slotId) => removeTest(updatedState, slotId), state)
+  ),
+  on(testsActions.RemoveTestBySlotId, (state: TestsModel, action) => removeTest(state, deriveSlotId(state, action))),
+  on(testsActions.LoadRemoteTests, (state: TestsModel, { tests }) => hydrateRemoteTests(state, tests)),
+  on(testsActions.LoadPersistedTestsSuccess, (_: TestsModel, { tests }) => tests),
+  on(testsActions.StartTestReportPracticeTest, (state: TestsModel, action) =>
+    createStateObject(removeTest(state, testReportPracticeSlotId), action, testReportPracticeSlotId, action.category)
+  ),
+  on(fakeJournalActions.StartE2EPracticeTest, (state: TestsModel, action) => {
+    const slotId = `${action.slotId}`;
+    return slotId ? createStateObject(removeTest(state, slotId), action, slotId, action.category) : state;
+  }),
+  on(testsActions.RemoveStartedTest, (state: TestsModel, { slotId }) => removeStartedTest(state, slotId)),
+];
+
+const lifecycleReducer = createReducer(initialState, ...lifecycleHandlers);
+// A handled action can return the same state, so reference equality cannot identify the fallback.
+const lifecycleTypes = new Set<string>(lifecycleHandlers.flatMap((handler) => handler.types));
+
 /**
  * Handles actions relating to a particular test by finding which test the actions apply to
  * and applying a test capture domain concept reducer against that test's portion of the state.
  * @param state Test state for all tests
  * @param action The action to modify the state
  */
-export function testsReducer(
-  state = initialState,
-  action: testsActions.TestActionsTypes | fakeJournalActions.Types
-): TestsModel {
-  const slotId = deriveSlotId(state, action);
-  const category = deriveCategory(state, action, slotId);
-  switch (action.type) {
-    case testsActions.UnloadTests.type:
-      return initialState;
-    case testsActions.DeletePracticeModeTests.type:
-      let newState: TestsModel = state;
-      // Get every practice mode slot and delete it
-      const practiceSlots: string[] = Object.keys(state.startedTests).filter(
-        (key) => key.startsWith(end2endPracticeSlotId) || key.startsWith(testReportPracticeSlotId)
-      );
-      practiceSlots.forEach((slot: string) => {
-        newState = removeTest(newState, slot);
-      });
-      return newState;
-    case testsActions.RemoveTestBySlotId.type:
-      return removeTest(state, slotId);
-    case testsActions.LoadRemoteTests.type:
-      return hydrateRemoteTests(state, (<ReturnType<typeof LoadRemoteTests>>action).tests);
-    case testsActions.LoadPersistedTestsSuccess.type:
-      return (<ReturnType<typeof LoadPersistedTestsSuccess>>action).tests;
-    case testsActions.StartTestReportPracticeTest.type:
-      return slotId ? createStateObject(removeTest(state, slotId), action, slotId, category) : state;
-    case fakeJournalActions.StartE2EPracticeTest.type:
-      return slotId ? createStateObject(removeTest(state, slotId), action, slotId, category) : state;
-    case testsActions.RemoveStartedTest.type:
-      return removeStartedTest(state, action.slotId);
-    default:
-      return slotId ? createStateObject(state, action, slotId, category) : state;
+export function testsReducer(state = initialState, action: Action): TestsModel {
+  // If the action is a lifecycle action, handle it with the lifecycle reducer
+  if (lifecycleTypes.has(action.type)) {
+    return lifecycleReducer(state, action);
   }
+
+  // If the action is not a lifecycle action, find the slotId and category for the test it applies to
+  const slotId = deriveSlotId(state, action);
+  // If the action is not a lifecycle action and does not apply to a test, return the state unchanged
+  return slotId ? createStateObject(state, action, slotId, deriveCategory(state, action, slotId)) : state;
 }
 
 export const getTests = createFeatureSelector<TestsModel>('tests');

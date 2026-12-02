@@ -8,9 +8,11 @@ import {
 } from '@dvsa/mes-test-schema/categories/common';
 import { TestCategory } from '@dvsa/mes-test-schema/category-definitions/common/test-category';
 import { ActionReducer } from '@ngrx/store';
+import { StartE2EPracticeTest } from '@pages/fake-journal/fake-journal.actions';
 import { NeverType } from '@pages/test-report/test-report.effects';
-import { testReportPracticeSlotId } from '@shared/mocks/test-slot-ids.mock';
+import { end2endPracticeSlotId, testReportPracticeSlotId } from '@shared/mocks/test-slot-ids.mock';
 import { CompetencyOutcome } from '@shared/models/competency-outcome';
+import { SetActivityCode } from '@store/tests/activity-code/activity-code.actions';
 import { PopulateTestCategory } from '@store/tests/category/category.actions';
 import * as candidateActions from '@store/tests/journal-data/common/candidate/candidate.actions';
 import * as candidateReducer from '@store/tests/journal-data/common/candidate/candidate.reducer';
@@ -22,11 +24,13 @@ import {
   SafetyQuestionOutcomeChanged,
   SafetyQuestionSelected,
 } from '@store/tests/test-data/cat-a-mod2/safety-and-balance/safety-and-balance.cat-a-mod2.actions';
+import { SetTestStatusStarted } from '@store/tests/test-status/test-status.actions';
+import { TestStatus } from '@store/tests/test-status/test-status.model';
 import { UnhandledTestCategory, unhandledTestCategory$ } from '@store/tests/tests-reducer-factory';
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as testsActions from '../tests.actions';
 import { TestsModel } from '../tests.model';
-import { testsReducer } from '../tests.reducer';
+import { initialState, testsReducer } from '../tests.reducer';
 
 describe('testsReducer', () => {
   const newCandidate = { candidate: { candidateId: 456 } } as Candidate;
@@ -140,9 +144,9 @@ describe('testsReducer', () => {
       testStatus: {},
     };
     const slotId = testReportPracticeSlotId;
-    const action = testsActions.StartTestReportPracticeTest(slotId);
+    const action = testsActions.StartTestReportPracticeTest(slotId, TestCategory.B);
 
-    const output = testsReducer(state, { ...action, category: TestCategory.B });
+    const output = testsReducer(state, action);
 
     const td = (output.startedTests[testReportPracticeSlotId] as NeverType<TestResultCommonSchema>)
       .testData as CatBUniqueTypes.TestData;
@@ -208,6 +212,91 @@ describe('testsReducer', () => {
 
     const result = testsReducer(state, testsActions.ActivateTest(456, TestCategory.B));
     expect(result.currentTest.slotId).toBe('456');
+  });
+
+  describe('resuming a test', () => {
+    it('retains the saved data when activating the current slot', () => {
+      const started = testsReducer(undefined, testsActions.StartTest(123, TestCategory.B));
+      const state = testsReducer(started, SetActivityCode('1'));
+      const resumed = testsReducer(state, testsActions.ActivateTest(123, TestCategory.B));
+
+      expect(resumed).toBe(state);
+      expect(resumed.startedTests['123'].activityCode).toBe('1');
+      expect(testsReducer(resumed, testsActions.PersistTests())).toBe(resumed);
+    });
+
+    it('updates status without replacing the active test', () => {
+      const state = testsReducer(undefined, testsActions.StartTest(123, TestCategory.B));
+      const result = testsReducer(state, SetTestStatusStarted('123'));
+
+      expect(result.testStatus['123']).toBe(TestStatus.Started);
+      expect(result.startedTests).toBe(state.startedTests);
+      expect(result.currentTest).toBe(state.currentTest);
+    });
+
+    it('reuses other tests and status when the active test changes', () => {
+      const first = testsReducer(undefined, testsActions.StartTest(123, TestCategory.B));
+      const state = testsReducer(first, testsActions.StartTest(456, TestCategory.B));
+      const result = testsReducer(state, SetActivityCode('1'));
+
+      expect(result.startedTests['456'].activityCode).toBe('1');
+      expect(result.startedTests['456']).not.toBe(state.startedTests['456']);
+      expect(result.startedTests['123']).toBe(state.startedTests['123']);
+      expect(result.testStatus).toBe(state.testStatus);
+      expect(result.currentTest).toBe(state.currentTest);
+    });
+  });
+
+  describe('lifecycle handlers', () => {
+    it('should not run the fallback when a lifecycle action returns the existing state', () => {
+      const state = testsReducer(undefined, testsActions.StartTest(123, TestCategory.B));
+
+      expect(testsReducer(state, testsActions.DeletePracticeModeTests())).toBe(state);
+    });
+
+    it('should unload and restore tests', () => {
+      const state = testsReducer(undefined, testsActions.StartTest(123, TestCategory.B));
+
+      expect(testsReducer(state, testsActions.UnloadTests())).toBe(initialState);
+      expect(testsReducer(initialState, testsActions.LoadPersistedTestsSuccess(state))).toBe(state);
+    });
+
+    it('should merge remote tests and their statuses', () => {
+      const state = testsReducer(undefined, testsActions.StartTest(123, TestCategory.B));
+      const testData = state.startedTests['123'];
+      const result = testsReducer(state, testsActions.LoadRemoteTests([{ slotId: '456', testData, autosave: true }]));
+
+      expect(result.startedTests['123']).toBe(testData);
+      expect(result.startedTests['456']).toBe(testData);
+      expect(result.testStatus['456']).toBe(TestStatus.Autosaved);
+    });
+
+    it('should reset and delete an end-to-end practice test', () => {
+      const state = testsReducer(undefined, StartE2EPracticeTest(end2endPracticeSlotId));
+      const restarted = testsReducer(state, StartE2EPracticeTest(end2endPracticeSlotId));
+      const result = testsReducer(restarted, testsActions.DeletePracticeModeTests());
+
+      expect(restarted.startedTests[end2endPracticeSlotId]).not.toBe(state.startedTests[end2endPracticeSlotId]);
+      expect(result.startedTests[end2endPracticeSlotId]).toBeUndefined();
+      expect(result.currentTest.slotId).toBeNull();
+    });
+
+    it('should preserve the existing RemoveTestBySlotId behavior', () => {
+      const first = testsReducer(undefined, testsActions.StartTest(123, TestCategory.B));
+      const state = testsReducer(first, testsActions.StartTest(456, TestCategory.B));
+      const result = testsReducer(state, testsActions.RemoveTestBySlotId(123));
+
+      expect(result.startedTests['456']).toBeUndefined();
+      expect(result.startedTests['123']).toBeDefined();
+      expect(result.currentTest.slotId).toBeNull();
+    });
+
+    it('should continue routing status actions through the fallback', () => {
+      const state = testsReducer(undefined, testsActions.StartTest(123, TestCategory.B));
+      const result = testsReducer(state, SetTestStatusStarted('123'));
+
+      expect(result.testStatus['123']).toBe(TestStatus.Started);
+    });
   });
 
   describe('RemoveStartedTest', () => {
