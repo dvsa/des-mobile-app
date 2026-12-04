@@ -39,7 +39,6 @@ import { PracticeableBasePageComponent } from '@shared/classes/practiceable-base
 import { ActivityCodeModel } from '@shared/constants/activity-code/activity-code.constants';
 import { DateTime, Duration } from '@shared/helpers/date-time';
 import { isAnyOf } from '@shared/helpers/simplifiers';
-import { ActivityCodes } from '@shared/models/activity-codes';
 import { SetActivityCode } from '@store/tests/activity-code/activity-code.actions';
 import { getTestCategory } from '@store/tests/category/category.reducer';
 import {
@@ -439,10 +438,6 @@ export class NonPassFinalisationPage extends PracticeableBasePageComponent imple
     this.store$.dispatch(EndTimeChanged(endTime));
   }
 
-  async navigateToDebrief(): Promise<void> {
-    await this.router.navigate([TestFlowPageNames.DEBRIEF_PAGE]);
-  }
-
   showLanguage = (): boolean => {
     return !isAnyOf(this.testCategory, [TestCategory.ADI3]);
   };
@@ -461,27 +456,4 @@ export class NonPassFinalisationPage extends PracticeableBasePageComponent imple
       TestCategory.D1EM,
     ]);
   };
-
-  didTestComplete = (): boolean => {
-    if (this.activityCode) {
-      return isAnyOf(this.activityCode.activityCode, [
-        ActivityCodes.FAIL,
-        ActivityCodes.FAIL_PUBLIC_SAFETY,
-        ActivityCodes.FAIL_CANDIDATE_STOPS_TEST,
-      ]);
-    }
-    return false;
-  };
-
-  isADI3 = (): boolean => {
-    return isAnyOf(this.testCategory, [TestCategory.ADI3, TestCategory.SC]);
-  };
-
-  async handleBackButtonClicked() {
-    //If the test is not and adi 3 test or the test is an adi 3 test and the test has completed,
-    // navigate to the debrief page directly.
-    if (!this.isADI3() || (this.isADI3() && this.didTestComplete())) {
-      await this.navigateToDebrief();
-    }
-  }
 }
