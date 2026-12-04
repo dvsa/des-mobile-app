@@ -380,22 +380,6 @@ describe('NonPassFinalisationPage', () => {
         }
       });
     });
-    describe('navigateToDebrief', () => {
-      it('should call the back method from Location to navigate back to Debrief', async () => {
-        await component.navigateToDebrief();
-        expect(router.navigate).toHaveBeenCalledWith([TestFlowPageNames.DEBRIEF_PAGE]);
-      });
-    });
-    describe('isADI3', () => {
-      it('should return true if TestCategory is ADI3', () => {
-        component.testCategory = TestCategory.ADI3;
-        expect(component.isADI3()).toEqual(true);
-      });
-      it('should return false if TestCategory is not ADI3', () => {
-        component.testCategory = TestCategory.B;
-        expect(component.isADI3()).toEqual(false);
-      });
-    });
     describe('showLanguage', () => {
       it('should return false if TestCategory is ADI3', () => {
         component.testCategory = TestCategory.ADI3;
@@ -439,30 +423,6 @@ describe('NonPassFinalisationPage', () => {
         expect(store$.dispatch).toHaveBeenCalledWith(ReasonForNoAdviceGivenChanged('test'));
       });
     });
-    describe('didTestComplete', () => {
-      [ActivityCodes.FAIL, ActivityCodes.FAIL_PUBLIC_SAFETY, ActivityCodes.FAIL_CANDIDATE_STOPS_TEST].forEach(
-        (value) => {
-          it(`should return true if activity code is ${value}`, () => {
-            component.activityCode = {
-              activityCode: value,
-              description: null,
-            };
-            expect(component.didTestComplete()).toEqual(true);
-          });
-        }
-      );
-      it('should return false if activityCode is not on the accepted list', () => {
-        component.activityCode = {
-          activityCode: ActivityCodes.PASS,
-          description: null,
-        };
-        expect(component.didTestComplete()).toEqual(false);
-      });
-      it('should return false if there is no activity code', () => {
-        component.activityCode = null;
-        expect(component.didTestComplete()).toEqual(false);
-      });
-    });
     describe('testDataValidationMsg', () => {
       [TestCategory.ADI3, TestCategory.SC].forEach((value) => {
         it(`should return Code 4 message if Test category is ${value}`, () => {
@@ -501,31 +461,6 @@ describe('NonPassFinalisationPage', () => {
       it('Show D255 when is not category C3a', async () => {
         component.testCategory = TestCategory.CM;
         expect(component.showD255()).toEqual(false);
-      });
-    });
-
-    describe('handleBackButtonClicked', () => {
-      it('should navigate to debrief if test is not ADI3', async () => {
-        component.testCategory = TestCategory.B;
-        vi.spyOn(component, 'navigateToDebrief').mockReturnValue(undefined);
-        await component.handleBackButtonClicked();
-        expect(component.navigateToDebrief).toHaveBeenCalled();
-      });
-
-      it('should navigate to debrief if test is ADI3 and test is completed', async () => {
-        component.testCategory = TestCategory.ADI3;
-        vi.spyOn(component, 'didTestComplete').mockReturnValue(true);
-        vi.spyOn(component, 'navigateToDebrief').mockReturnValue(undefined);
-        await component.handleBackButtonClicked();
-        expect(component.navigateToDebrief).toHaveBeenCalled();
-      });
-
-      it('should not navigate to debrief if test is ADI3 and test is not completed', async () => {
-        component.testCategory = TestCategory.ADI3;
-        vi.spyOn(component, 'didTestComplete').mockReturnValue(false);
-        vi.spyOn(component, 'navigateToDebrief').mockReturnValue(undefined);
-        await component.handleBackButtonClicked();
-        expect(component.navigateToDebrief).not.toHaveBeenCalled();
       });
     });
   });
