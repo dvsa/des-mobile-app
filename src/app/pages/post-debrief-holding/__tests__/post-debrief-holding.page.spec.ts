@@ -48,7 +48,9 @@ describe('PostDebriefHoldingPage', () => {
         try {
           await component.continueButton();
           await vi.advanceTimersByTimeAsync(0);
-          expect(router.navigate).toHaveBeenCalledWith([TestFlowPageNames.NON_PASS_FINALISATION_PAGE]);
+          expect(router.navigate).toHaveBeenCalledWith([TestFlowPageNames.NON_PASS_FINALISATION_PAGE], {
+            replaceUrl: true,
+          });
         } finally {
           vi.useRealTimers();
         }
