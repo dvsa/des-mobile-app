@@ -17,6 +17,6 @@ export class PostDebriefHoldingPage extends PracticeableBasePageComponent implem
   }
 
   async continueButton(): Promise<void> {
-    await this.router.navigate([TestFlowPageNames.NON_PASS_FINALISATION_PAGE]);
+    await this.router.navigate([TestFlowPageNames.NON_PASS_FINALISATION_PAGE], { replaceUrl: true });
   }
 }
