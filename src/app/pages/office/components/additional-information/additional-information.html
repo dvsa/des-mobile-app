@@ -7,7 +7,7 @@
 >
   <ion-col class="component-label ion-align-self-start" size="32">
     <ion-row class="spacing-row"></ion-row>
-    <label id="additional-information-label">Additional information (optional)</label>
+    <label id="additional-information-label">Additional information{{isMandatory ? '' : ' (optional)'}}</label>
   </ion-col>
 
   <ion-col class="ion-align-self-center ion-padding-start" size="58">
@@ -27,6 +27,16 @@
         </textarea>
       </ion-col>
     </ion-row>
-    <ion-row class="spacing-row"></ion-row>
+    <ion-row class="validation-message-row ion-align-items-center">
+      @if (invalid) {
+        <div
+          class="validation-text"
+          [class.ng-invalid]="invalid"
+          id="evidence-description-validation-text"
+        >
+          Additional information required
+        </div>
+      }
+    </ion-row>
   </ion-col>
 </ion-row>}

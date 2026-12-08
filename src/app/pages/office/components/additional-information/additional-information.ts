@@ -1,5 +1,5 @@
 import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
-import { FormsModule, ReactiveFormsModule, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 import { EmojiBlockDirective } from '@directives/emoji-block.directive';
 import { PasteSanitiserDirective } from '@directives/paste-sanitiser';
 import { IonCol, IonRow } from '@ionic/angular';
@@ -15,6 +15,9 @@ export class AdditionalInformationComponent implements OnChanges {
 
   @Input()
   outcome: string;
+
+  @Input()
+  isMandatory: boolean;
 
   @Input()
   additionalInformation: string;
@@ -33,10 +36,14 @@ export class AdditionalInformationComponent implements OnChanges {
 
   ngOnChanges(): void {
     if (!this.formControl) {
-      this.formControl = new UntypedFormControl(null);
+      this.formControl = new UntypedFormControl(null, this.isMandatory ? [Validators.required] : []);
       this.formGroup.addControl(AdditionalInformationComponent.fieldName, this.formControl);
     }
     this.formControl.patchValue(this.additionalInformation);
+  }
+
+  get invalid(): boolean {
+    return !this.formControl.valid && this.formControl.dirty;
   }
 
   additionalInformationChanged(additionalInformation: string): void {

@@ -137,6 +137,7 @@
             }
 
             <additional-information
+              [isMandatory]="isTerminatedTest(pageState.activityCode$ | async)"
               [display]="pageState.displayAdditionalInformation$ | async"
               [additionalInformation]="pageState.additionalInformation$ | async"
               [formGroup]="form"
