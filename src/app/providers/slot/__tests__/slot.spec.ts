@@ -400,6 +400,152 @@ describe('SlotProvider', () => {
     });
   });
 
+  describe('isIndicatorNeededForSlot', () => {
+    it('should return true if specialNeeds is a non-blank string', () => {
+      expect(slotProvider.isIndicatorNeededForSlot({ booking: { application: { specialNeeds: 'A' } } })).toBe(true);
+    });
+    it('should return false if specialNeeds is blank (entitlementCheck is false, slotType is Standard)', () => {
+      const slot = {
+        booking: {
+          application: {
+            specialNeeds: '',
+            entitlementCheck: false,
+            specialNeedsCode: SpecialNeedsCode.NONE,
+          },
+        },
+      } as TestSlot;
+      expect(slotProvider.isIndicatorNeededForSlot(slot)).toBe(false);
+    });
+    it('should return false if specialNeeds is missing', () => {
+      const slot = {
+        booking: {
+          application: undefined,
+        },
+      } as TestSlot;
+      expect(slotProvider.isIndicatorNeededForSlot(slot)).toBe(false);
+    });
+    it('should return true if entitlementCheck is true (specialNeeds is blank, slotType is Standard)', () => {
+      const slot = {
+        booking: {
+          application: {
+            specialNeeds: '',
+            entitlementCheck: true,
+            specialNeedsCode: SpecialNeedsCode.NONE,
+          },
+        },
+      } as TestSlot;
+      expect(slotProvider.isIndicatorNeededForSlot(slot)).toBe(true);
+    });
+    it('should return false if entitlementCheck is missing (specialNeeds is blank, slotType is Standard)', () => {
+      const slot = {
+        booking: {
+          application: {
+            specialNeeds: '',
+            entitlementCheck: undefined,
+            specialNeedsCode: SpecialNeedsCode.NONE,
+          },
+        },
+      } as TestSlot;
+      expect(slotProvider.isIndicatorNeededForSlot(slot)).toBe(false);
+    });
+    it('should return false if entitlementCheck is false (specialNeeds is blank, slotType is Standard)', () => {
+      const slot = {
+        booking: {
+          application: {
+            specialNeeds: '',
+            entitlementCheck: false,
+            specialNeedsCode: SpecialNeedsCode.NONE,
+          },
+        },
+      } as TestSlot;
+      expect(slotProvider.isIndicatorNeededForSlot(slot)).toBe(false);
+    });
+    it('should return true if slotType is not Standard (specialNeeds is blank, entitlementCheck is false)', () => {
+      const slot = {
+        booking: {
+          application: {
+            specialNeeds: '',
+            entitlementCheck: false,
+            specialNeedsCode: SpecialNeedsCode.EXTRA,
+          },
+        },
+      } as TestSlot;
+      expect(slotProvider.isIndicatorNeededForSlot(slot)).toBe(true);
+    });
+    it('should return false if slotType is Standard (specialNeeds is blank, entitlementCheck is false )', () => {
+      const slot = {
+        booking: {
+          application: {
+            specialNeeds: '',
+            entitlementCheck: false,
+            specialNeedsCode: SpecialNeedsCode.NONE,
+          },
+        },
+      } as TestSlot;
+      expect(slotProvider.isIndicatorNeededForSlot(slot)).toBe(false);
+    });
+  });
+
+  describe('canViewCandidateDetails', () => {
+    const createSlot = (start: string, application = {}) =>
+      ({
+        slotDetail: { start },
+        booking: {
+          application: {
+            specialNeeds: '',
+            specialNeedsCode: SpecialNeedsCode.NONE,
+            entitlementCheck: false,
+            categoryEntitlementCheck: false,
+            ...application,
+          },
+        },
+      }) as TestSlot;
+
+    it('should allow viewing details for slots requiring an indicator regardless of date', () => {
+      vi.spyOn(slotProvider, 'getLatestViewableSlotDateTime').mockReturnValue(new Date('2025-01-02T00:00:00'));
+
+      expect(slotProvider.canViewCandidateDetails(createSlot('2025-01-10T11:00:00', { entitlementCheck: true }))).toBe(
+        true
+      );
+    });
+
+    it('should allow viewing details for slots with a fit marker regardless of date', () => {
+      vi.spyOn(slotProvider, 'getLatestViewableSlotDateTime').mockReturnValue(new Date('2025-01-02T00:00:00'));
+
+      expect(slotProvider.canViewCandidateDetails(createSlot('2025-01-10T11:00:00', { fitMarker: true }))).toBe(true);
+    });
+
+    it('should allow viewing details for slots on the latest viewable date', () => {
+      vi.spyOn(slotProvider, 'getLatestViewableSlotDateTime').mockReturnValue(new Date('2025-01-02T00:00:00'));
+
+      expect(slotProvider.canViewCandidateDetails(createSlot('2025-01-02T23:59:00'))).toBe(true);
+    });
+
+    it('should allow viewing details for slots before the latest viewable date', () => {
+      vi.spyOn(slotProvider, 'getLatestViewableSlotDateTime').mockReturnValue(new Date('2025-01-02T00:00:00'));
+
+      expect(slotProvider.canViewCandidateDetails(createSlot('2025-01-01T11:00:00'))).toBe(true);
+    });
+
+    it('should not allow viewing details for slots after the latest viewable date', () => {
+      vi.spyOn(slotProvider, 'getLatestViewableSlotDateTime').mockReturnValue(new Date('2025-01-02T00:00:00'));
+
+      expect(slotProvider.canViewCandidateDetails(createSlot('2025-01-03T00:00:00'))).toBe(false);
+    });
+  });
+
+  describe('isAdditionalNeedsSlot', () => {
+    it('should return true if there is a non-empty special needs string', () => {
+      expect(slotProvider.isAdditionalNeedsSlot({ booking: { application: { specialNeeds: 'A' } } })).toBe(true);
+    });
+    it('should return false if special needs is an empty string', () => {
+      expect(slotProvider.isAdditionalNeedsSlot({ booking: { application: { specialNeeds: '' } } })).toBe(false);
+    });
+    it('should return false if special needs is null', () => {
+      expect(slotProvider.isAdditionalNeedsSlot({ booking: { application: { specialNeeds: null } } })).toBe(false);
+    });
+  });
+
   describe('canStartTest', () => {
     let getAppConfigSpy: Mock;
     beforeEach(() => {

@@ -13,10 +13,8 @@ import { DateTimeProvider } from '@providers/date-time/date-time';
 import { DelegatedExaminerTestSlot } from '@providers/delegated-rekey-search/delegated-rekey-search';
 import { SlotProvider } from '@providers/slot/slot';
 import { getFormattedApplicationReference } from '@shared/helpers/formatters';
-import { getSlotType } from '@shared/helpers/get-slot-type';
 import { isAnyOf } from '@shared/helpers/simplifiers';
 import { ActivityCodes } from '@shared/models/activity-codes';
-import { SlotTypes } from '@shared/models/slot-types';
 import { StoreModel } from '@shared/models/store.model';
 import { getRekeyIndicator } from '@store/tests/rekey/rekey.reducer';
 import { isRekey } from '@store/tests/rekey/rekey.selector';
@@ -29,7 +27,6 @@ import {
   getTestById,
   getTestStatus,
 } from '@store/tests/tests.selector';
-import { get, isNil } from 'lodash-es';
 import { Observable } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
 import { AdditionalCandidateDetailsComponent } from '../additional-candidate-details/additional-candidate-details';
@@ -197,18 +194,8 @@ export class TestSlotComponent implements SlotComponent, OnInit {
     this.isTestCentreJournalADIBooking = this.slotProvider.isTestCentreJournalADIBooking(this.slot, this.isTeamJournal);
   }
 
-  isIndicatorNeededForSlot(): boolean {
-    const additionalNeeds: boolean = this.isAdditionalNeedsSlot();
-    const checkNeeded: boolean = this.slot.booking.application.entitlementCheck || false;
-    const categoryCheckNeeded: boolean = this.slot.booking.application.categoryEntitlementCheck || false;
-    const nonStandardTest: boolean = getSlotType(this.slot) !== SlotTypes.STANDARD_TEST;
-
-    return additionalNeeds || checkNeeded || categoryCheckNeeded || nonStandardTest;
-  }
-
-  isAdditionalNeedsSlot(): boolean {
-    const additionalNeeds = get(this.slot, 'booking.application.specialNeeds', '');
-    return !isNil(additionalNeeds) && additionalNeeds.length > 0;
+  isIndicatorNeededForSlot() {
+    return this.slotProvider.isIndicatorNeededForSlot(this.slot);
   }
 
   showVehicleDetails(): boolean {
