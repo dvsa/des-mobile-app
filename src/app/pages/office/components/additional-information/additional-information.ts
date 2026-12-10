@@ -7,6 +7,7 @@ import { IonCol, IonRow } from '@ionic/angular';
 @Component({
   selector: 'additional-information',
   templateUrl: 'additional-information.html',
+  styleUrls: ['additional-information.scss'],
   imports: [IonRow, FormsModule, ReactiveFormsModule, IonCol, EmojiBlockDirective, PasteSanitiserDirective],
 })
 export class AdditionalInformationComponent implements OnChanges {
@@ -36,9 +37,10 @@ export class AdditionalInformationComponent implements OnChanges {
 
   ngOnChanges(): void {
     if (!this.formControl) {
-      this.formControl = new UntypedFormControl(null, this.isMandatory ? [Validators.required] : []);
+      this.formControl = new UntypedFormControl(null);
       this.formGroup.addControl(AdditionalInformationComponent.fieldName, this.formControl);
     }
+    this.formControl.setValidators(this.isMandatory ? [Validators.required] : []);
     this.formControl.patchValue(this.additionalInformation);
   }
 

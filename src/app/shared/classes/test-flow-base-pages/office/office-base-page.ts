@@ -276,8 +276,11 @@ export abstract class OfficeBasePageComponent extends PracticeableBasePageCompon
   }
 
   isTerminatedTest(activityCode: ActivityCodeModel): boolean {
-    return ![ActivityCodes.PASS, ActivityCodes.FAIL, ActivityCodes.FAIL_EYESIGHT].includes(
-      activityCode.activityCode as ActivityCodes
+    return (
+      !!activityCode &&
+      ![ActivityCodes.PASS, ActivityCodes.FAIL, ActivityCodes.FAIL_EYESIGHT].includes(
+        activityCode.activityCode as ActivityCodes
+      )
     );
   }
 
