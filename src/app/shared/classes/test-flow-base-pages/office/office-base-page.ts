@@ -49,6 +49,7 @@ import { PracticeableBasePageComponent } from '@shared/classes/practiceable-base
 import { trDestroy$ } from '@shared/classes/test-flow-base-pages/test-report/test-report-base-page';
 import { wrtcDestroy$ } from '@shared/classes/test-flow-base-pages/waiting-room-to-car/waiting-room-to-car-base-page';
 import { getNewTestStartTime } from '@shared/helpers/test-start-time';
+import { ActivityCodes } from '@shared/models/activity-codes';
 import { FaultSummary } from '@shared/models/fault-marking.model';
 import {
   InstructorAccompanimentToggled,
@@ -272,6 +273,15 @@ export abstract class OfficeBasePageComponent extends PracticeableBasePageCompon
 
   ionViewDidEnter(): void {
     this.store$.dispatch(OfficeViewDidEnter());
+  }
+
+  isTerminatedTest(activityCode: ActivityCodeModel): boolean {
+    return (
+      !!activityCode &&
+      ![ActivityCodes.PASS, ActivityCodes.FAIL, ActivityCodes.FAIL_EYESIGHT].includes(
+        activityCode.activityCode as ActivityCodes
+      )
+    );
   }
 
   onInitialisation(): void {

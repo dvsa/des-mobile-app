@@ -2,18 +2,18 @@
   <ion-row
     class="mes-component-row mes-row-separator"
     [class.mes-row-separator]="shouldShowSeparator"
-  id="additional-information-row"
-  [formGroup]="formGroup"
->
-  <ion-col class="component-label ion-align-self-start" size="32">
-    <ion-row class="spacing-row"></ion-row>
-    <label id="additional-information-label">Additional information (optional)</label>
-  </ion-col>
+    id="additional-information-row"
+    [formGroup]="formGroup"
+  >
+    <ion-col class="component-label ion-align-self-start" size="32">
+      <ion-row class="spacing-row"></ion-row>
+      <label id="additional-information-label">Additional information{{ isMandatory ? '' : ' (optional)' }}</label>
+    </ion-col>
 
-  <ion-col class="ion-align-self-center ion-padding-start" size="58">
-    <ion-row class="spacing-row"></ion-row>
-    <ion-row>
-      <ion-col class="textarea-input">
+    <ion-col class="ion-align-self-center ion-padding-start" size="58">
+      <ion-row class="spacing-row"></ion-row>
+      <ion-row>
+        <ion-col class="textarea-input">
         <textarea
           id="additional-information-text"
           class="mes-data input-styling-background"
@@ -25,8 +25,19 @@
           pasteSanitiser
         >
         </textarea>
-      </ion-col>
-    </ion-row>
-    <ion-row class="spacing-row"></ion-row>
-  </ion-col>
-</ion-row>}
+        </ion-col>
+      </ion-row>
+      <ion-row class="validation-padding validation-message-row ion-align-items-center">
+        @if (invalid) {
+          <div
+            class="validation-text"
+            [class.ng-invalid]="invalid"
+            id="evidence-description-validation-text"
+          >
+            Enter additional information, including the reason for terminating the test
+          </div>
+        }
+      </ion-row>
+    </ion-col>
+  </ion-row>
+}
