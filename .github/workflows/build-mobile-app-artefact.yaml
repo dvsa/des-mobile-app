@@ -13,6 +13,7 @@ on:
           - 'MACOS-ARM64'
           - 'mito-7'
           - 'm4-1'
+          - 'm4-3'
       environment:
         description: 'Environment to build QR/IPA artefact for'
         required: true
