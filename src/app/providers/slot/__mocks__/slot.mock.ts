@@ -39,6 +39,14 @@ export class SlotProviderMock {
     return true;
   };
 
+  private isIndicatorNeededForSlot = (): boolean => {
+    return false;
+  };
+
+  private isAdditionalNeedsSlot = (): boolean => {
+    return false;
+  };
+
   getRelevantSlotItemsByDate = (): { [date: string]: SlotItem[] } => {
     return {
       '2021-03-26': [],
