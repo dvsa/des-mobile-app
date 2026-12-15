@@ -2,11 +2,10 @@
   <ion-toolbar mode="ios">
     <ion-title aria-level="1" role="heading" id="journal-page-title">Journal</ion-title>
     <ion-buttons id="back-button" slot="end" class="mes-padding-right">
-      <ion-back-button
-        text="Close"
-        icon="close-outline"
-        (click)="router.navigate(['DashboardPage'], {replaceUrl: true})" [defaultHref]="'DashboardPage'">
-      </ion-back-button>
+      <ion-button id="close-journal-button" (click)="router.navigate(['DashboardPage'], {replaceUrl: true})">
+        <ion-icon class="close-btn-icon close-btn" id="close-icon" name="close-outline"></ion-icon>
+        <ion-label class="close-btn" id="close-label">Close</ion-label>
+      </ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
