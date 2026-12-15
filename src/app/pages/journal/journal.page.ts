@@ -3,10 +3,13 @@ import { ScreenOrientation } from '@capawesome/capacitor-screen-orientation';
 import { ActivityCode, SearchResultTestSchema } from '@dvsa/mes-search-schema';
 import {
   IonBackButton,
+  IonButton,
   IonButtons,
   IonCol,
   IonContent,
   IonHeader,
+  IonIcon,
+  IonLabel,
   IonRefresher,
   IonRefresherContent,
   IonRow,
@@ -108,6 +111,9 @@ export interface CompletedJournalSlot {
     VehicleRecallsBanner,
     JournalSlotComponent,
     AsyncPipe,
+    IonButton,
+    IonIcon,
+    IonLabel,
   ],
 })
 export class JournalPage extends BasePageComponent implements OnInit {
