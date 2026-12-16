@@ -26,7 +26,7 @@
                   class="gds-radio-button"
                   name="searchBy"
                   value="appReference"
-                  [checked]="searchBy === 'appReference'"
+                  [checked]="searchBy() === 'appReference'"
                   (change)="searchByChanged('appReference')"
                 />
                 <label for="search-by-app-reference" class="radio-label"> Booking reference </label>
@@ -38,7 +38,7 @@
                   class="gds-radio-button"
                   name="searchBy"
                   value="driverNumber"
-                  [checked]="searchBy === 'driverNumber'"
+                  [checked]="searchBy() === 'driverNumber'"
                   (change)="searchByChanged('driverNumber')"
                 />
                 <label for="search-by-driver-number" class="radio-label"> Driver number </label>
@@ -46,7 +46,7 @@
             </ion-row>
             <ion-row class="ion-padding-top">
               <ion-col size="96">
-                @if (searchBy === 'appReference') {
+                @if (searchBy() === 'appReference') {
                   <ng-container *ngTemplateOutlet="bookingReferenceInput"></ng-container>
                 } @else {
                   <ion-input
@@ -59,8 +59,8 @@
                     uppercaseAlphanumOnly
                     (ionFocus)="setFocus('field')"
                     (ionBlur)="setFocus(null)"
-                    [value]="candidateInfo"
-                    [ngClass]="{'input-focus': focusedElement === 'field'}"
+                    [value]="candidateInfo()"
+                    [ngClass]="{'input-focus': focusedElement() === 'field'}"
                     (ionInput)="candidateInfoChanged($event.target.value)"
                   >
                   </ion-input>
@@ -70,9 +70,9 @@
             <ion-row>
               <ion-col class="ion-align-content-center">
                 <ion-text
-                  [class.booking-ref-explainer]="candidateInfo !== '' &&
-                  searchBy === 'appReference' &&
-                  !isUserEnteringApplicationReference"
+                  [class.booking-ref-explainer]="candidateInfo() !== '' &&
+                  searchBy() === 'appReference' &&
+                  !isUserEnteringApplicationReference()"
                   class="mes-data ion-align-content-center transparent">
                   Enter the reference without spaces
                 </ion-text>
@@ -89,7 +89,7 @@
             </ion-row>
             <ion-row>
               <ion-col class="ion-align-content-center">
-                <ion-text [class.booking-ref-explainer]="candidateInfo !== '' && !isUserEnteringApplicationReference"
+                <ion-text [class.booking-ref-explainer]="candidateInfo() !== '' && !isUserEnteringApplicationReference()"
                           class="mes-data ion-align-content-center transparent">Enter the reference without spaces
                 </ion-text>
               </ion-col>
@@ -159,8 +159,8 @@
     [clearInput]="true"
     (ionFocus)="setFocus('field')"
     (ionBlur)="setFocus(null)"
-    [ngClass]="{'input-focus': focusedElement === 'field'}"
-    [value]="candidateInfo"
+    [ngClass]="{'input-focus': focusedElement() === 'field'}"
+    [value]="candidateInfo()"
     (ionInput)="candidateInfoChanged($event.target.value)"
     [maskito]="getBookingReferenceMask()"
     [maskitoElement]="getMaskPredicate()"

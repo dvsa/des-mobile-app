@@ -23,11 +23,8 @@ import { AccessibilityService, ToolbarColourMode } from '@providers/accessibilit
 import { ReversingDistancesProvider } from '@providers/reversing-distances/reversing-distances';
 import { VehicleDetailsByCategoryProvider } from '@providers/vehicle-details-by-category/vehicle-details-by-category';
 import { StoreModel } from '@shared/models/store.model';
-import { getTestCategory } from '@store//tests/category/category.reducer';
-import { getCurrentTest } from '@store//tests/tests.selector';
-import { getTests } from '@store/tests/tests.reducer';
-import { Observable, Subscription, merge } from 'rxjs';
-import { tap } from 'rxjs/operators';
+import { selectCurrentTest } from '@store//tests/tests.selector';
+import { Subscription } from 'rxjs';
 import { ReverseDiagramLengthChanged, ReverseDiagramWidthChanged } from './reverse-diagram-modal.actions';
 
 type OnCloseFunc = () => void;
@@ -70,14 +67,14 @@ export class ReverseDiagramPage {
   oldWidth: number;
   oldLength: number;
 
-  componentState: ReverseDiagramPageState;
   subscription: Subscription;
-  catSubscription: Subscription;
   reversingLengthStart: number;
   reversingLengthMiddle: number;
   reversingWidth: number;
   multiplierText: string;
   category: TestCategory;
+
+  currentTest = this.store$.selectSignal(selectCurrentTest);
 
   constructor(
     public store$: Store<StoreModel>,

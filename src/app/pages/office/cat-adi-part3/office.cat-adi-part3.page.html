@@ -78,7 +78,7 @@
 
           <div class="ion-no-padding" [hidden]="!(isTestOutcomeSet())">
             <additional-information
-              [isMandatory]="isTerminatedTest(pageState.activityCode$ | async)"
+              [isMandatory]="isTerminatedTest(activityCode())"
               [display]="displayAdditionalInformation()"
               [additionalInformation]="additionalInformation()"
               [formGroup]="form"

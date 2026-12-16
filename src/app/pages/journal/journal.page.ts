@@ -3,7 +3,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ScreenOrientation } from '@capawesome/capacitor-screen-orientation';
 import { ActivityCode, SearchResultTestSchema } from '@dvsa/mes-search-schema';
 import {
-  IonBackButton,
   IonButton,
   IonButtons,
   IonCol,
@@ -83,7 +82,6 @@ export interface CompletedJournalSlot {
     IonToolbar,
     IonTitle,
     IonButtons,
-    IonBackButton,
     IonContent,
     OfflineBannerComponent,
     IncompleteTestsBanner,
@@ -95,7 +93,6 @@ export interface CompletedJournalSlot {
     JournalNavigationComponent,
     VehicleRecallsBanner,
     JournalSlotComponent,
-    AsyncPipe,
     IonButton,
     IonIcon,
     IonLabel,
