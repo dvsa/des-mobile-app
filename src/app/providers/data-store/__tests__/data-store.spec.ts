@@ -354,10 +354,17 @@ describe('DataStoreProvider', () => {
         await vi.advanceTimersByTimeAsync(5000);
         await firstTimeout;
         const second = provider.resetStorage();
+        let storageOperationsSettled = false;
+        const waitForStorageOperations = provider.waitForPendingStorageOperations().then(() => {
+          storageOperationsSettled = true;
+        });
+        await Promise.resolve();
+        expect(storageOperationsSettled).toBe(false);
         expect(deleteDatabase).toHaveBeenCalledTimes(1);
 
         finishRepopulationWrite('ok');
-        await second;
+        await Promise.all([second, waitForStorageOperations]);
+        expect(storageOperationsSettled).toBe(true);
         expect(storageSet).toHaveBeenCalledTimes(7);
 
         const third = provider.resetStorage();
@@ -401,6 +408,43 @@ describe('DataStoreProvider', () => {
         finishInitialWrite('late');
         await wait;
         expect(settled).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('retires a never-settling write after resetting its storage session', async () => {
+      vi.useFakeTimers();
+      try {
+        const deleteDatabase = vi.fn().mockImplementation((_options, success: () => void) => {
+          success();
+          return undefined;
+        });
+        (window as WindowWithSQLitePlugin).sqlitePlugin = { deleteDatabase };
+        vi.spyOn(provider, 'initDataStore').mockResolvedValue(undefined);
+        vi.spyOn(store$, 'selectSignal').mockImplementation((selector) => {
+          if (selector === selectAppConfig) return signal({ app: 'config' });
+          if (selector === getJournalState) return signal({ journal: 'state' });
+          if (selector === getRecallAutoPopupLastDisplayedTime) return signal(999);
+          if (selector === getLogsState) return signal({ logs: [] });
+          if (selector === getTests) return signal({ tests: [] });
+          if (selector === selectExaminerRecords) return signal({ examiner: 1 });
+          if (selector === selectAuthResult) return signal({ auth: true });
+          return signal(null);
+        });
+        const storageSet = vi
+          .spyOn(storage, 'set')
+          .mockImplementationOnce(() => new Promise<string>(() => undefined))
+          .mockResolvedValue('ok');
+
+        const setItem = provider.setItem(LocalStorageKey.TESTS, 'tests');
+        const setItemResult = expect(setItem).resolves.toBe('ok');
+        await vi.advanceTimersByTimeAsync(5000);
+        await setItemResult;
+
+        await provider.waitForPendingStorageOperations();
+        expect(deleteDatabase).toHaveBeenCalledTimes(1);
+        expect(storageSet).toHaveBeenCalledTimes(9);
       } finally {
         vi.useRealTimers();
       }

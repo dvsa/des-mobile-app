@@ -55,7 +55,8 @@ export class DataStoreProvider {
   private static readonly storageTimeoutErrorText = 'DataStoreProvider Storage Call Timeout';
   private static readonly defaultStoreName = 'DES';
   private resetInProgress: Promise<void> | null = null;
-  private readonly pendingStorageOperations = new Set<Promise<unknown>>();
+  private storageGeneration = 0;
+  private readonly pendingStorageOperations = new Map<number, Set<Promise<unknown>>>();
 
   constructor(
     public platform: Platform,
@@ -308,26 +309,54 @@ export class DataStoreProvider {
     // Keep the shared reset active until native operations finish, even if a caller times out.
     await this.deleteSqliteDatabase(sqlitePlugin);
     await this.initDataStore();
+    this.retirePendingStorageOperations();
     await this.repopulateStorage();
   }
 
   async waitForPendingStorageOperations(): Promise<void> {
-    while (this.pendingStorageOperations.size > 0 || this.resetInProgress) {
-      const operations: Promise<unknown>[] = [...this.pendingStorageOperations];
+    while (true) {
       if (this.resetInProgress) {
-        operations.push(this.resetInProgress);
+        await Promise.allSettled([this.resetInProgress]);
+        continue;
+      }
+
+      const operations: Promise<unknown>[] = [];
+      this.pendingStorageOperations.forEach((pending) => operations.push(...pending));
+      if (operations.length === 0) {
+        return;
       }
       await Promise.allSettled(operations);
     }
   }
 
   private trackStorageOperation<T>(operation: Promise<T>): Promise<T> {
-    this.pendingStorageOperations.add(operation);
+    const generation = this.storageGeneration;
+    const pending = this.pendingStorageOperations.get(generation) ?? new Set<Promise<unknown>>();
+    pending.add(operation);
+    this.pendingStorageOperations.set(generation, pending);
     void operation.then(
-      () => this.pendingStorageOperations.delete(operation),
-      () => this.pendingStorageOperations.delete(operation)
+      () => this.removePendingStorageOperation(generation, operation),
+      () => this.removePendingStorageOperation(generation, operation)
     );
     return operation;
+  }
+
+  private removePendingStorageOperation(generation: number, operation: Promise<unknown>): void {
+    const pending = this.pendingStorageOperations.get(generation);
+    if (!pending) {
+      return;
+    }
+
+    pending.delete(operation);
+    if (pending.size === 0) {
+      this.pendingStorageOperations.delete(generation);
+    }
+  }
+
+  private retirePendingStorageOperations(): void {
+    // The database has been recreated with a new LocalForage instance; old handles must not block new writes.
+    this.pendingStorageOperations.delete(this.storageGeneration);
+    this.storageGeneration += 1;
   }
 
   private deleteSqliteDatabase(sqlitePlugin: SQLitePlugin): Promise<void> {
