@@ -31,8 +31,7 @@
           </registration-with-previous-mot-text>
         </data-row-custom>
         @if (hasMakeOrModel(data?.make, data?.model)) {
-          <data-row
-            [value]="getMakeAndModel(data?.make, data?.model)"
+          <data-row [value]="getMakeAndModel(data?.make, data?.model)"
             [label]="'Make and Model'">
           </data-row>
         }
@@ -61,8 +60,7 @@
           <data-row-custom
             [label]="'Vehicle details'"
             [shouldHaveSeperator]="displayVehicleDetailsSeparator"
-            >
-            @if (vehicleDetails?.length === 0) {
+            >@if (vehicleDetails?.length === 0) {
               <span class="mes-data">None</span>
             }
             <span class="mes-data">{{ getFlattenArray(vehicleDetails) }}</span>

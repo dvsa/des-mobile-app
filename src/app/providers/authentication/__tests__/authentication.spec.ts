@@ -228,6 +228,32 @@ describe('AuthenticationProvider', () => {
     });
   });
 
+  describe('isTokenFromMSAuth', () => {
+    it('should return true if the test Auth has the isMSAuth flag', () => {
+      let testAuth = authenticationProvider.authResult();
+      testAuth = {
+        ...testAuth,
+        isMSAuth: true,
+      };
+
+      expect(authenticationProvider.isTokenFromMSAuth(testAuth)).toEqual(true);
+    });
+    it('should return false if the test Auth does not have the isMSAuth flag', () => {
+      let testAuth = authenticationProvider.authResult();
+      testAuth = {
+        ...testAuth,
+        isMSAuth: false,
+      };
+
+      expect(authenticationProvider.isTokenFromMSAuth(testAuth)).toEqual(false);
+    });
+    it('should return false if the test Auth does not have the isMSAuth property', () => {
+      const testAuth = authenticationProvider.authResult();
+
+      expect(authenticationProvider.isTokenFromMSAuth(testAuth)).toEqual(false);
+    });
+  });
+
   describe('getStoredAuthResult', () => {
     it('should return parsed auth result when stored result exists and has provider', async () => {
       const mockAuthResult: AuthResult = {

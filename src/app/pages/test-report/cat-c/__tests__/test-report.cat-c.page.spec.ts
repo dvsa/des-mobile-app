@@ -29,7 +29,7 @@ import { EcoComponent } from '../../components/eco/eco';
 import { EtaComponent } from '../../components/examiner-takes-action/eta';
 import { LegalRequirementComponent } from '../../components/legal-requirement/legal-requirement';
 import { ManoeuvreCompetencyComponent } from '../../components/manoeuvre-competency/manoeuvre-competency';
-import { ToolbarComponent } from '../../components/toolbar/toolbar';
+import { ToolbarComponent } from '../../components/toolbar/test-report-toolbar';
 import { testReportReducer } from '../../test-report.reducer';
 import { TestReportCatCPage } from '../test-report.cat-c.page';
 
@@ -93,21 +93,11 @@ describe('TestReportCatCPage', () => {
   });
 
   describe('Class', () => {
-    describe('ngOnInit', () => {
-      it('should call setupSubscription on ngOnInit', () => {
-        vi.spyOn(component, 'setupSubscription').mockReturnValue(undefined);
-        component.ngOnInit();
-        expect(component.setupSubscription).toHaveBeenCalled();
-      });
-    });
-
     describe('ionViewDidLeave', () => {
-      it("should call the base page's ionViewDidLeave and cancelSubscription", () => {
+      it("should call the base page's ionViewDidLeave", () => {
         vi.spyOn(TestReportBasePageComponent.prototype, 'ionViewDidLeave').mockReturnValue(undefined);
-        vi.spyOn(TestReportBasePageComponent.prototype, 'cancelSubscription').mockReturnValue(undefined);
         component.ionViewDidLeave();
         expect(TestReportBasePageComponent.prototype.ionViewDidLeave).toHaveBeenCalled();
-        expect(TestReportBasePageComponent.prototype.cancelSubscription).toHaveBeenCalled();
       });
     });
 
@@ -136,7 +126,7 @@ describe('TestReportCatCPage', () => {
       ].forEach(({ cat, show }) => {
         it(`should ${show ? 'show' : 'not show'} uncouple/recouple for cat ${cat}`, () => {
           component.isDelegated = true;
-          component.testCategory = cat;
+          component.category = cat;
           expect(component.showUncoupleRecouple()).toEqual(show);
         });
       });

@@ -37,6 +37,8 @@ export class TransmissionComponent implements OnChanges {
   @Output()
   automaticConfirmChange = new EventEmitter<boolean>();
 
+  uniqueId: string;
+
   @Input()
   isShowingEditBox = true;
 

@@ -8,7 +8,7 @@
 </ion-header>
 
 <ion-content>
-  <offline-banner [isOffline]="pageState.isOffline$ | async"></offline-banner>
+  <offline-banner [isOffline]="isOffline()"></offline-banner>
 
   <div class="search-inputs">
     <tabs>
@@ -33,7 +33,7 @@
                 (ionInput)="applicationReferenceChanged($event.target.value)"
                 [maskito]="getBookingReferenceMask()"
                 [maskitoElement]="getMaskPredicate()"
-              >
+                >
               </ion-input>
             </ion-col>
           </ion-row>
@@ -66,31 +66,31 @@
                 (ionInput)="staffNumberChanged($event.target.value)"
                 emojiBlock
                 pasteSanitiser
-              >
+                >
               </ion-input>
             </ion-col>
           </ion-row>
           <ion-row class="ion-padding-top">
             <ion-button
               [disabled]="
-                (pageState.isLoading$ | async) ||
-                (pageState.isOffline$ | async) ||
+                isLoading() ||
+                isOffline() ||
                 disableSearch(applicationReference, staffNumber, isLDTM)"
               class="mes-primary-button search-tests"
               id="rekey-search-search-tests-btn"
               (click)="searchTests()"
-            >
+              >
               <ion-text class="des-header-style-3">
                 <ion-icon name="search" class="search-icon" id="rekey-search-search icon"></ion-icon>
                 Search booked tests
               </ion-text>
             </ion-button>
-            @if ((pageState.isLoading$ | async)) {
+            @if (isLoading()) {
               <ion-spinner
                 class="search-spinner"
                 name="bubbles"
                 id="rekey-search-page-spinner"
-              >
+                >
               </ion-spinner>
             }
           </ion-row>
@@ -98,35 +98,33 @@
       </tab>
     </tabs>
 
-    @if ((pageState.hasSearched$ | async)
-    && isBookedTestSlotEmpty(pageState.bookedTestSlot$ | async)
-    && !(hasBookingAlreadyBeenCompleted(pageState.rekeySearchErr$ | async))) {
+    @if (hasSearched()
+    && isBookedTestSlotEmpty(bookedTestSlot())
+    && !hasBookingAlreadyBeenCompleted(rekeySearchErr())) {
       <div
         class="results-error"
-      >
+        >
         <p class="error-text" id="rekey-search-error-text-no-results">There were no results found for your search.</p>
         <p class="error-text" id="rekey-search-error-text-no-pls-try-again">Please check and try again.</p>
       </div>
     }
 
-    @if ((pageState.hasSearched$ | async)
-    && blockTestFromBeingRekeyed(pageState.isBookedLessThanHalfAnHourLate$ | async, pageState.employeeId$ | async, staffNumber)
-    && !isBookedTestSlotEmpty(pageState.bookedTestSlot$ | async)
-    && !(hasBookingAlreadyBeenCompleted(pageState.rekeySearchErr$ | async))) {
+    @if (hasSearched()
+    && blockTestFromBeingRekeyed(isBookedLessThanHalfAnHourLate(), employeeId(), staffNumber)
+    && !isBookedTestSlotEmpty(bookedTestSlot())
+    && !hasBookingAlreadyBeenCompleted(rekeySearchErr())) {
       <div
         class="results-error"
-      >
-        <p class="error-text" id="rekey-search-error-text-not-delayed">Tests cannot be rekeyed until 30 minutes after
-          they
-          were due to start.</p>
+        >
+        <p class="error-text" id="rekey-search-error-text-not-delayed">Tests cannot be rekeyed until 30 minutes after they
+        were due to start.</p>
       </div>
     }
 
-    @if ((pageState.hasSearched$ | async)
-    && (hasBookingAlreadyBeenCompleted(pageState.rekeySearchErr$ | async))) {
+    @if (hasSearched() && hasBookingAlreadyBeenCompleted(rekeySearchErr())) {
       <div
         class="results-error"
-      >
+        >
         <p class="error-text" id="rekey-search-error-text-already-submitted">
           You can't rekey this test as it has already been submitted.
         </p>
@@ -134,17 +132,17 @@
       </div>
     }
 
-    @if (!isBookedTestSlotEmpty(pageState.bookedTestSlot$ | async)
-    && !blockTestFromBeingRekeyed(pageState.isBookedLessThanHalfAnHourLate$ | async, pageState.employeeId$ | async, staffNumber)) {
+    @if (!isBookedTestSlotEmpty(bookedTestSlot())
+    && !blockTestFromBeingRekeyed(isBookedLessThanHalfAnHourLate(), employeeId(), staffNumber)) {
       <p class="results-message"
-      >
+        >
         <test-slot
-          [slot]="(pageState.bookedTestSlot$ | async)"
-          [isPortrait]="orientationMonitorProvider.isPortraitMode$ | async"
+          [slot]="bookedTestSlot()"
+          [isPortrait]="isPortrait()"
           [hasSlotChanged]="false"
           [hasSeenCandidateDetails]="true"
           [showLocation]="false"
-        >
+          >
         </test-slot>
       </p>
     }

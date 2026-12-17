@@ -1,23 +1,6 @@
-import { Candidate } from '@dvsa/mes-test-schema/categories/common';
-import { get } from 'lodash-es';
-
-export const getCandidateName = (candidate: Candidate): string => {
-  if (!get(candidate, 'candidateName')) {
-    return '';
-  }
-  const { title, firstName, lastName } = get(candidate, 'candidateName');
-  return title ? `${title} ${firstName} ${lastName}` : `${firstName} ${lastName}`;
-};
-
-export const getUntitledCandidateName = (candidate: Candidate): string => {
-  if (!get(candidate, 'candidateName')) {
-    return '';
-  }
-  const { firstName, lastName } = get(candidate, 'candidateName');
-  return `${firstName} ${lastName}`;
-};
-
-export const getCandidateDriverNumber = (candidate: Candidate) => candidate.driverNumber;
+import { Candidate, Name } from '@dvsa/mes-test-schema/categories/common';
+import { createSelector } from '@ngrx/store';
+import { selectCandidate } from '@store/tests/journal-data/common/candidate/candidate.reducer';
 
 export const formatDriverNumber = (driverNumber: string) => {
   if (driverNumber?.length > 14) {
@@ -26,20 +9,55 @@ export const formatDriverNumber = (driverNumber: string) => {
   return driverNumber;
 };
 
-export const getCandidateEmailAddress = (candidate: Candidate) =>
-  candidate.emailAddress ? candidate.emailAddress : '';
+export const formatCandidateName = (name: Name, hasTitle: boolean) => {
+  if (!name) return '';
+  const { title, firstName, lastName } = name;
+  return title && hasTitle ? `${title} ${firstName} ${lastName}` : `${firstName} ${lastName}`;
+};
 
-export const getPostalAddress = (candidate: Candidate) => candidate.candidateAddress;
+export const getCandidateDriverNumber = (candidate: Candidate) => candidate.driverNumber;
 
 export const getCandidateId = (candidate: Candidate) => candidate.candidateId;
 
-export const getCandidatePrn = (candidate: Candidate) => candidate.prn;
+export const selectFormatDriverNumber = createSelector(selectCandidate, ({ driverNumber }) =>
+  formatDriverNumber(driverNumber)
+);
 
-export const getGender = (candidate: Candidate) => candidate.gender;
+export const selectCandidateName = createSelector(selectCandidate, ({ candidateName }) => {
+  return formatCandidateName(candidateName, true);
+});
 
-export const getDateOfBirth = (candidate: Candidate) => candidate.dateOfBirth;
+export const selectUntitledCandidateName = createSelector(selectCandidate, ({ candidateName }) => {
+  return formatCandidateName(candidateName, false);
+});
 
-export const getGenderFullDescription = (gender: string): string => (gender === 'F' ? 'Female' : 'Male');
+export const getCandidateName = (candidate: Candidate): string => {
+  return formatCandidateName(candidate?.candidateName, true);
+};
 
-export const getGenderSilhouettePath = (gender: string): string =>
-  `assets/imgs/candidate-id/silhouette-${gender === 'F' ? 2 : 1}.png`;
+export const getUntitledCandidateName = (candidate: Candidate): string => {
+  return formatCandidateName(candidate?.candidateName, false);
+};
+
+export const selectCandidateEmailAddress = createSelector(selectCandidate, ({ emailAddress }) => emailAddress || '');
+
+export const selectPostalAddress = createSelector(selectCandidate, ({ candidateAddress }) => candidateAddress);
+
+export const selectCandidateId = createSelector(selectCandidate, ({ candidateId }) => candidateId);
+
+export const selectCandidatePrn = createSelector(selectCandidate, ({ prn }) => prn);
+
+export const getCandidatePrn = (candidate: Candidate) => candidate?.prn;
+
+export const selectGender = createSelector(selectCandidate, ({ gender }) => gender);
+
+export const selectDateOfBirth = createSelector(selectCandidate, ({ dateOfBirth }) => dateOfBirth);
+
+export const selectGenderFullDescription = createSelector(selectCandidate, ({ gender }) =>
+  gender === 'F' ? 'Female' : 'Male'
+);
+
+export const selectGenderSilhouettePath = createSelector(
+  selectCandidate,
+  ({ gender }) => `assets/imgs/candidate-id/silhouette-${gender === 'F' ? 2 : 1}.png`
+);

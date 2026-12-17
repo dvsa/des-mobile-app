@@ -1,4 +1,4 @@
-import { Component, ElementRef } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { PasteSanitiserDirective } from '@directives/paste-sanitiser';
@@ -115,7 +115,7 @@ describe('PasteSanitiserDirective', () => {
 
     it('uses the latest bound maxlength including zero', () => {
       component.limit = 0;
-      fixture.changeDetectorRef.markForCheck();
+      fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
       fixture.detectChanges();
       textarea.setSelectionRange(0, 4);
       paste(textarea, 'a');

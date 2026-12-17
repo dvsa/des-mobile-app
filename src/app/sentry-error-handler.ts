@@ -78,22 +78,22 @@ export class SentryIonicErrorHandler extends ErrorHandler {
   }
 
   get authenticationProvider(): AuthenticationProvider {
-    return this.injector.get<AuthenticationProvider>(AuthenticationProvider);
+    return this.injector.get(AuthenticationProvider);
   }
 
   get appConfigProvider(): AppConfigProvider {
-    return this.injector.get<AppConfigProvider>(AppConfigProvider);
+    return this.injector.get(AppConfigProvider);
   }
 
   get appInfoProvider(): AppInfoProvider {
-    return this.injector.get<AppInfoProvider>(AppInfoProvider);
+    return this.injector.get(AppInfoProvider);
   }
 
   get logHelper(): LogHelper {
-    return this.injector.get<LogHelper>(LogHelper);
+    return this.injector.get(LogHelper);
   }
 
   get store$(): Store<StoreModel> {
-    return this.injector.get<Store<StoreModel>>(Store);
+    return this.injector.get(Store);
   }
 }

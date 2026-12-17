@@ -1,72 +1,34 @@
-import { AsyncPipe } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, Input, OnChanges } from '@angular/core';
+import { CategoryCode } from '@dvsa/mes-test-schema/categories/common';
 import { TestCategory } from '@dvsa/mes-test-schema/category-definitions/common/test-category';
-import { Store, select } from '@ngrx/store';
 import { FaultCountProvider } from '@providers/fault-count/fault-count';
-import { trDestroy$ } from '@shared/classes/test-flow-base-pages/test-report/test-report-base-page';
-import { StoreModel } from '@shared/models/store.model';
-import { getTestCategory } from '@store/tests/category/category.reducer';
-import { getTestData } from '@store/tests/test-data/cat-b/test-data.reducer';
-import { getTests } from '@store/tests/tests.reducer';
-import { getCurrentTest } from '@store/tests/tests.selector';
-import { Observable, Subscription } from 'rxjs';
-import { map, takeUntil, withLatestFrom } from 'rxjs/operators';
+import { TestDataUnion } from '@shared/unions/test-schema-unions';
 
 enum driverType {
   R = 'R',
   D = 'D',
 }
 
-interface DrivingFaultSummaryState {
-  count$: Observable<number>;
-  driverRiderFlag$: Observable<driverType>;
-}
-
 @Component({
   selector: 'driving-fault-summary',
   templateUrl: 'driving-fault-summary.html',
   styleUrls: ['driving-fault-summary.scss'],
-  imports: [AsyncPipe],
 })
-export class DrivingFaultSummaryComponent implements OnInit {
-  componentState: DrivingFaultSummaryState;
-  subscription: Subscription;
+export class DrivingFaultSummaryComponent implements OnChanges {
+  count = 0;
+  driverRiderFlag: driverType;
 
-  constructor(
-    private store$: Store<StoreModel>,
-    private faultCountProvider: FaultCountProvider
-  ) {}
+  @Input()
+  testCategory: CategoryCode;
 
-  ngOnInit(): void {
-    const currentTest$ = this.store$.pipe(select(getTests), select(getCurrentTest));
-    const category$ = currentTest$.pipe(select(getTestCategory));
-    this.componentState = {
-      count$: currentTest$.pipe(
-        select(getTestData),
-        withLatestFrom(category$),
-        map(([testData, category]) => {
-          return this.faultCountProvider.getDrivingFaultSumCount(category as TestCategory, testData);
-        })
-      ),
-      driverRiderFlag$: currentTest$.pipe(
-        select(getTestCategory),
-        map((category) => {
-          return this.driverTypeSwitch(category as TestCategory);
-        })
-      ),
-    };
-  }
+  @Input()
+  testData: TestDataUnion;
 
-  ionViewWillEnter(): void {
-    if (this.componentState?.count$) {
-      this.subscription = this.componentState.count$.pipe(takeUntil(trDestroy$)).subscribe();
-    }
-  }
+  constructor(private faultCountProvider: FaultCountProvider) {}
 
-  ionViewDidLeave(): void {
-    if (this.subscription) {
-      this.subscription.unsubscribe();
-    }
+  ngOnChanges() {
+    this.count = this.faultCountProvider.getDrivingFaultSumCount(this.testCategory as TestCategory, this.testData);
+    this.driverRiderFlag = this.driverTypeSwitch(this.testCategory as TestCategory);
   }
 
   driverTypeSwitch(cat: TestCategory): driverType {

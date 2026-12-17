@@ -31,7 +31,7 @@ import { EcoComponent } from '../../components/eco/eco';
 import { EtaComponent } from '../../components/examiner-takes-action/eta';
 import { LegalRequirementComponent } from '../../components/legal-requirement/legal-requirement';
 import { ManoeuvreCompetencyComponent } from '../../components/manoeuvre-competency/manoeuvre-competency';
-import { ToolbarComponent } from '../../components/toolbar/toolbar';
+import { ToolbarComponent } from '../../components/toolbar/test-report-toolbar';
 import { testReportReducer } from '../../test-report.reducer';
 import { ManoeuvresPopoverComponent } from '../components/manoeuvres-popover/manoeuvres-popover';
 import { ManoeuvresComponent } from '../components/manoeuvres/manoeuvres';
@@ -112,21 +112,11 @@ describe('TestReportCatBPage', () => {
   });
 
   describe('Class', () => {
-    describe('ngOnInit', () => {
-      it('should call setupSubscription on ngOnInit', () => {
-        vi.spyOn(component, 'setupSubscription').mockReturnValue(undefined);
-        component.ngOnInit();
-        expect(component.setupSubscription).toHaveBeenCalled();
-      });
-    });
-
     describe('ionViewDidLeave', () => {
-      it("should call the base page's ionViewDidLeave and cancelSubscription", () => {
+      it("should call the base page's ionViewDidLeave", () => {
         vi.spyOn(TestReportBasePageComponent.prototype, 'ionViewDidLeave').mockReturnValue(undefined);
-        vi.spyOn(TestReportBasePageComponent.prototype, 'cancelSubscription').mockReturnValue(undefined);
         component.ionViewDidLeave();
         expect(TestReportBasePageComponent.prototype.ionViewDidLeave).toHaveBeenCalled();
-        expect(TestReportBasePageComponent.prototype.cancelSubscription).toHaveBeenCalled();
       });
     });
   });

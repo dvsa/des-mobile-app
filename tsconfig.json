@@ -1,7 +1,7 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
-    "baseUrl": "./",
+    "types": ["node"],
     "outDir": "./dist/out-tsc",
     "sourceMap": true,
     "declaration": false,
@@ -9,6 +9,7 @@
     "experimentalDecorators": true,
     "resolveJsonModule": true,
     "module": "es2020",
+    "strict": false,
     "moduleResolution": "bundler",
     "importHelpers": true,
     "useDefineForClassFields": false,
