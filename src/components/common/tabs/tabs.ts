@@ -1,4 +1,4 @@
-import { AfterContentInit, Component, ContentChildren, EventEmitter, Output, QueryList } from '@angular/core';
+import { Component, EventEmitter, Output, contentChildren, effect } from '@angular/core';
 
 import { IonText } from '@ionic/angular';
 import { transformStringForID } from '@shared/helpers/transform-string-for-id';
@@ -10,28 +10,29 @@ import { TabComponent } from '../tab/tab';
   styleUrls: ['tabs.scss'],
   imports: [IonText],
 })
-export class TabsComponent implements AfterContentInit {
-  @ContentChildren(TabComponent) tabs: QueryList<TabComponent>;
+export class TabsComponent {
+  tabs = contentChildren(TabComponent);
 
   @Output()
   tabChanged = new EventEmitter<TabComponent>();
 
   protected readonly transformStringForID = transformStringForID;
 
-  ngAfterContentInit(): void {
-    const activeTabs = this.tabs.filter((tab) => tab.active);
-
-    if (activeTabs.length === 0) {
-      this.selectTab(this.tabs.first);
-    }
+  constructor() {
+    effect(() => {
+      const tabs = this.tabs();
+      if (tabs.length > 0 && !tabs.some((tab) => tab.active())) {
+        this.selectTab(tabs[0]);
+      }
+    });
   }
 
   selectTab(selectedTab: TabComponent, emitEvent = false): void {
-    this.tabs.toArray().forEach((tab) => {
-      tab.active = false;
+    this.tabs().forEach((tab) => {
+      tab.active.set(false);
     });
 
-    selectedTab.active = true;
+    selectedTab.active.set(true);
 
     if (emitEvent) {
       this.tabChanged.emit(selectedTab);

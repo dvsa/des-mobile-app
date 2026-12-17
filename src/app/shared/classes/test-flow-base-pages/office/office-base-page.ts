@@ -45,7 +45,6 @@ import { trDestroy$ } from '@shared/classes/test-flow-base-pages/test-report/tes
 import { wrtcDestroy$ } from '@shared/classes/test-flow-base-pages/waiting-room-to-car/waiting-room-to-car-base-page';
 import { getNewTestStartTime } from '@shared/helpers/test-start-time';
 import { ActivityCodes } from '@shared/models/activity-codes';
-import { FaultSummary } from '@shared/models/fault-marking.model';
 import {
   InstructorAccompanimentToggled,
   InterpreterAccompanimentToggled,
