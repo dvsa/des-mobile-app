@@ -54,6 +54,9 @@ export class DataStoreProvider {
   private static readonly defaultStorageTimeoutMilliseconds = 5000;
   private static readonly storageTimeoutErrorText = 'DataStoreProvider Storage Call Timeout';
   private static readonly defaultStoreName = 'DES';
+  private resetInProgress: Promise<void> | null = null;
+  private storageGeneration = 0;
+  private readonly pendingStorageOperations = new Map<number, Set<Promise<unknown>>>();
 
   constructor(
     public platform: Platform,
@@ -116,7 +119,7 @@ export class DataStoreProvider {
     if (indexdbData) {
       // Iterate over the keys in the IndexedDB data and set them in Ionic Storage
       for (const key in indexdbData) {
-        await this.storage.set(key, JSON.stringify(indexdbData[key]));
+        await this.trackStorageOperation(this.storage.set(key, JSON.stringify(indexdbData[key])));
       }
     }
   }
@@ -286,45 +289,104 @@ export class DataStoreProvider {
   };
 
   /**
-   * Delete the SQL Lite database from the device, create a new one and repopulate its contents
+   * Delete the SQL Lite database from the device, create a new one and repopulate its contents.
+   * Concurrent callers share the in-flight reset so the database isn't deleted again mid-repopulation.
    */
-  async resetStorage() {
-    const sqlLitePlugin: SQLitePlugin = (window as WindowWithSQLitePlugin)?.sqlitePlugin;
-    if (!sqlLitePlugin) {
+  resetStorage(): Promise<void> {
+    if (!this.resetInProgress) {
+      this.resetInProgress = this.performStorageReset().finally(() => {
+        this.resetInProgress = null;
+      });
+    }
+    return this.forceTimeoutAfterSetTime(this.resetInProgress);
+  }
+
+  private async performStorageReset(): Promise<void> {
+    const sqlitePlugin = (window as WindowWithSQLitePlugin)?.sqlitePlugin;
+    if (!sqlitePlugin) {
       throw new Error('Missing SQL Lite plugin');
     }
-    //Delete the old database
-    await sqlLitePlugin?.deleteDatabase(
-      {
-        name: '_ionicstorage',
-        location: 'default',
-      },
-      async () => {
-        //Re-initialize the storage
-        await this.initDataStore();
-        await this.repopulateStorage();
-        return;
-      },
-      async (error: string) => {
-        if (error.includes('does not exist')) {
-          //Re-initialize the storage
-          await this.initDataStore();
-          await this.repopulateStorage();
-          return;
-        }
-        throw error;
+    // Keep the shared reset active until native operations finish, even if a caller times out.
+    await this.deleteSqliteDatabase(sqlitePlugin);
+    await this.initDataStore();
+    this.retirePendingStorageOperations();
+    await this.repopulateStorage();
+  }
+
+  async waitForPendingStorageOperations(): Promise<void> {
+    while (true) {
+      if (this.resetInProgress) {
+        await Promise.allSettled([this.resetInProgress]);
+        continue;
       }
+
+      const operations: Promise<unknown>[] = [];
+      this.pendingStorageOperations.forEach((pending) => operations.push(...pending));
+      if (operations.length === 0) {
+        return;
+      }
+      await Promise.allSettled(operations);
+    }
+  }
+
+  private trackStorageOperation<T>(operation: Promise<T>): Promise<T> {
+    const generation = this.storageGeneration;
+    const pending = this.pendingStorageOperations.get(generation) ?? new Set<Promise<unknown>>();
+    pending.add(operation);
+    this.pendingStorageOperations.set(generation, pending);
+    void operation.then(
+      () => this.removePendingStorageOperation(generation, operation),
+      () => this.removePendingStorageOperation(generation, operation)
     );
+    return operation;
+  }
+
+  private removePendingStorageOperation(generation: number, operation: Promise<unknown>): void {
+    const pending = this.pendingStorageOperations.get(generation);
+    if (!pending) {
+      return;
+    }
+
+    pending.delete(operation);
+    if (pending.size === 0) {
+      this.pendingStorageOperations.delete(generation);
+    }
+  }
+
+  private retirePendingStorageOperations(): void {
+    // The database has been recreated with a new LocalForage instance; old handles must not block new writes.
+    this.pendingStorageOperations.delete(this.storageGeneration);
+    this.storageGeneration += 1;
+  }
+
+  private deleteSqliteDatabase(sqlitePlugin: SQLitePlugin): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const onDeleteError = (error: unknown) => {
+        if (String(error).includes('does not exist')) {
+          resolve();
+        } else {
+          reject(error);
+        }
+      };
+      const deletion = sqlitePlugin.deleteDatabase(
+        { name: '_ionicstorage', location: 'default' },
+        resolve,
+        onDeleteError
+      );
+      Promise.resolve(deletion).catch(reject);
+    });
   }
 
   /**
    * Repopulate a specific storage key with passed value, logging any errors
    */
   async repopulateStorageSetter(key: StorageKey, value: string, logName: string) {
+    const write = this.trackStorageOperation(this.storage.set(key, value));
     try {
-      await this.forceTimeoutAfterSetTime(this.storage.set(key, value));
+      await this.forceTimeoutAfterSetTime(write);
     } catch (error) {
       this.reportLog(`repopulating ${logName} error`, key, error);
+      await write.catch(() => undefined);
     }
   }
 
@@ -401,7 +463,7 @@ export class DataStoreProvider {
         return '';
       }
       // Set the item in storage with a timeout (Some storage errors can hang indefinitely)
-      return await this.forceTimeoutAfterSetTime(this.storage.set(key, value));
+      return await this.forceTimeoutAfterSetTime(this.trackStorageOperation(this.storage.set(key, value)));
     } catch (err) {
       this.reportLog('Setting storage error', key, err, false);
       try {
@@ -412,7 +474,7 @@ export class DataStoreProvider {
       }
       try {
         //Retry setting the item in storage with a timeout
-        return await this.forceTimeoutAfterSetTime(this.storage.set(key, value));
+        return await this.forceTimeoutAfterSetTime(this.trackStorageOperation(this.storage.set(key, value)));
       } catch (error) {
         this.reportLog('Setting storage post error', key, err, false);
         throw error;
@@ -459,7 +521,7 @@ export class DataStoreProvider {
     try {
       if (!this.isIos()) return '';
       // Remove the item in storage with a timeout (Some storage errors can hang indefinitely)
-      return await this.forceTimeoutAfterSetTime(this.storage.remove(key));
+      return await this.forceTimeoutAfterSetTime(this.trackStorageOperation(this.storage.remove(key)));
     } catch (err) {
       this.reportLog('Removing storage error', key, err, false);
       try {
@@ -470,7 +532,7 @@ export class DataStoreProvider {
       }
       try {
         //Retry removing the item in storage with a timeout
-        return await this.forceTimeoutAfterSetTime(this.storage.remove(key));
+        return await this.forceTimeoutAfterSetTime(this.trackStorageOperation(this.storage.remove(key)));
       } catch (error) {
         this.reportLog('Removing storage post error', key, err, false);
         throw error;

@@ -132,6 +132,60 @@ describe('TestPersistenceProvider', () => {
       expect(newSpy.mock.calls[0][0]).toBe(LocalStorageKey.TESTS);
       expect(JSON.parse(newSpy.mock.calls[0][1])).toEqual(testState);
     });
+
+    it('skips queued old-session saves and clears after the active save finishes', async () => {
+      const operations: string[] = [];
+      let finishNativeWrite: () => void;
+      const nativeWrite = new Promise<void>((resolve) => {
+        finishNativeWrite = resolve;
+      });
+      vi.spyOn(dataStoreProvider, 'waitForPendingStorageOperations').mockImplementation(async () => {
+        operations.push('waitForStorage');
+        await nativeWrite;
+      });
+      const setItemSpy = vi.spyOn(dataStoreProvider, 'setItem').mockImplementation((_key, value) => {
+        operations.push(`save:${value}`);
+        return Promise.resolve('');
+      });
+      vi.spyOn(dataStoreProvider, 'getKeys').mockImplementation(async () => {
+        operations.push('getKeys');
+        return [LocalStorageKey.TESTS];
+      });
+      vi.spyOn(dataStoreProvider, 'removeItem').mockImplementation(async (key) => {
+        operations.push(`remove:${key}`);
+        return '';
+      });
+
+      const activeSave = testPersistenceProvider.persistTests(testState);
+      await vi.waitFor(() => expect(setItemSpy).toHaveBeenCalledTimes(1));
+      await vi.waitFor(() => expect(dataStoreProvider.waitForPendingStorageOperations).toHaveBeenCalledTimes(1));
+      const queuedOldSave = testPersistenceProvider.persistTests({
+        ...testState,
+        testStatus: { ...testState.testStatus, 12345678: TestStatus.Autosaved },
+      });
+      const clear = testPersistenceProvider.clearPersistedTests();
+      const newSessionTests: TestsModel = {
+        currentTest: { slotId: null },
+        startedTests: {},
+        testStatus: {},
+      };
+      const newSessionSave = testPersistenceProvider.persistTests(newSessionTests);
+
+      expect(dataStoreProvider.getKeys).not.toHaveBeenCalled();
+      finishNativeWrite();
+      await Promise.all([activeSave, queuedOldSave, clear, newSessionSave]);
+
+      expect(operations).toEqual([
+        `save:${JSON.stringify(testState)}`,
+        'waitForStorage',
+        'waitForStorage',
+        'getKeys',
+        `remove:${LocalStorageKey.TESTS}`,
+        'waitForStorage',
+        `save:${JSON.stringify(newSessionTests)}`,
+        'waitForStorage',
+      ]);
+    });
   });
 
   describe('loadPersistedTests', () => {

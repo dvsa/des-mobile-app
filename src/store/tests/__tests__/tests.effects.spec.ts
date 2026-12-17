@@ -166,6 +166,51 @@ describe('TestsEffects', () => {
         }, reject);
       });
     });
+
+    it('should keep persisting after a save fails', async () => {
+      store$.dispatch(testsActions.StartTest(12345, TestCategory.B));
+      const persistSpy = vi
+        .spyOn(testPersistenceProviderMock, 'persistTests')
+        .mockRejectedValueOnce(new Error('DataStoreProvider Storage Call Timeout', { cause: unitTestErrorCause }))
+        .mockResolvedValue('');
+      const subscription = effects.persistTestsEffect$.subscribe();
+
+      actions$.next(testsActions.PersistTests());
+      await vi.waitFor(() => expect(persistSpy).toHaveBeenCalledTimes(1));
+      await vi.waitFor(() =>
+        expect(logHelper.createLog).toHaveBeenCalledWith(expect.anything(), 'Error in PersistTests', expect.anything())
+      );
+
+      actions$.next(testsActions.PersistTests());
+      await vi.waitFor(() => expect(persistSpy).toHaveBeenCalledTimes(2));
+
+      subscription.unsubscribe();
+    });
+
+    it('should submit each snapshot while earlier saves are pending', async () => {
+      store$.dispatch(testsActions.StartTest(12345, TestCategory.B));
+      let finishFirstSave: (value: string) => void;
+      const persistSpy = vi
+        .spyOn(testPersistenceProviderMock, 'persistTests')
+        .mockReturnValueOnce(
+          new Promise<string>((resolve) => {
+            finishFirstSave = resolve;
+          })
+        )
+        .mockResolvedValue('');
+      const subscription = effects.persistTestsEffect$.subscribe();
+
+      actions$.next(testsActions.PersistTests());
+      await vi.waitFor(() => expect(persistSpy).toHaveBeenCalledTimes(1));
+      store$.dispatch(testStatusActions.SetTestStatusCompleted('12345'));
+      actions$.next(testsActions.PersistTests());
+      await vi.waitFor(() => expect(persistSpy).toHaveBeenCalledTimes(2));
+      expect(persistSpy.mock.calls[1][0].testStatus['12345']).toBe(TestStatus.Completed);
+
+      finishFirstSave('');
+
+      subscription.unsubscribe();
+    });
   });
 
   describe('loadPersistedTestsEffect', () => {

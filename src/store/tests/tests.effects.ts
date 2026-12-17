@@ -6,13 +6,14 @@ import { TestCategory } from '@dvsa/mes-test-schema/category-definitions/common/
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { Action, Store, select } from '@ngrx/store';
 import { find, get, has, omit, startsWith } from 'lodash-es';
-import { asapScheduler, from, interval, of } from 'rxjs';
+import { EMPTY, asapScheduler, defer, from, interval, of } from 'rxjs';
 import {
   catchError,
   concatMap,
   distinct,
   filter,
   map,
+  mergeMap,
   observeOn,
   switchMap,
   takeUntil,
@@ -121,18 +122,25 @@ export class TestsEffects {
           )
         ),
         filter(([, , practiceMode]) => !practiceMode),
-        switchMap(([, tests]) => this.testPersistenceProvider.persistTests(this.getSaveableTestsObject(tests))),
-        catchError((err) => {
-          this.store$.dispatch(
-            SaveLog({
-              payload: this.logHelper.createLog(LogType.ERROR, 'Error in PersistTests', err),
-            })
-          );
-          return of();
-        })
+        // The persistence provider queues writes and invalidates queued snapshots on logout.
+        // mergeMap submits each snapshot immediately so it can be invalidated before it starts.
+        mergeMap(([, tests]) => this.persistTestSnapshot(tests))
       ),
     { dispatch: false }
   );
+
+  private persistTestSnapshot(tests: TestsModel) {
+    return defer(() => this.testPersistenceProvider.persistTests(this.getSaveableTestsObject(tests))).pipe(
+      catchError((err) => {
+        this.store$.dispatch(
+          SaveLog({
+            payload: this.logHelper.createLog(LogType.ERROR, 'Error in PersistTests', err),
+          })
+        );
+        return EMPTY;
+      })
+    );
+  }
 
   getSaveableTestsObject(tests: TestsModel): TestsModel {
     const testsNotToSave = Object.keys(tests.startedTests).filter((key) => {
