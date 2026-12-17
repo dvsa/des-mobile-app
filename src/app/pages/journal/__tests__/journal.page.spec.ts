@@ -1,5 +1,5 @@
 import { HttpStatusCode } from '@angular/common/http';
-import { CUSTOM_ELEMENTS_SCHEMA, DebugElement } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, DebugElement } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, RouterModule } from '@angular/router';
@@ -558,7 +558,7 @@ describe('JournalPage', () => {
         isTestCentreJournalADIBooking: vi.fn().mockReturnValue(false),
       });
       vi.spyOn(component, 'slots').mockReturnValue(slots);
-      fixture.changeDetectorRef.markForCheck();
+      fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
       fixture.detectChanges();
 
       const journalSlots = componentEl.query(By.directive(JournalSlotComponent));

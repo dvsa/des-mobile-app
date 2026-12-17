@@ -5,10 +5,10 @@ import { NavControllerMock, PlatformMock } from '@mocks/index.mock';
 import { Store, StoreModule } from '@ngrx/store';
 import { ReversingDistancesProvider } from '@providers/reversing-distances/reversing-distances';
 import { StoreModel } from '@shared/models/store.model';
-import { MockAppComponent } from 'src/app/__mocks__/app.component.mock';
-import { AppComponent } from 'src/app/app.component';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { MockAppComponent } from '@app/__mocks__/app.component.mock';
+import { AppComponent } from '@app/app.component';
 import { ReverseDiagramModalMock, VehicleData } from '../__mocks__/reverse-diagram-modal.mock';
 import { ReverseDiagramPage } from '../reverse-diagram-modal';
 

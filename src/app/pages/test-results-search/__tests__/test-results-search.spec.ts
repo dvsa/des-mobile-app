@@ -84,11 +84,11 @@ describe('TestResultsSearchPage', () => {
       expect(input.nativeElement.getAttribute('aria-label')).toBe('Booking reference');
 
       input.triggerEventHandler('ionFocus');
-      expect(component.focusedElement).toBe('field');
+      expect(component.focusedElement()).toBe('field');
       input.triggerEventHandler('ionInput', { target: { value: 'd123' } });
-      expect(component.candidateInfo).toBe('D123');
+      expect(component.candidateInfo()).toBe('D123');
       input.triggerEventHandler('ionBlur', { target: input.nativeElement });
-      expect(component.focusedElement).toBeNull();
+      expect(component.focusedElement()).toBeNull();
     });
 
     it.each([ExaminerRole.LDTM, ExaminerRole.DLG])(
