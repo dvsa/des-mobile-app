@@ -245,6 +245,76 @@ describe('DataStoreProvider', () => {
       deleteSucceeded();
       await third;
     });
+    it('keeps the reset active if deletion completes after a caller times out', async () => {
+      vi.useFakeTimers();
+      try {
+        let deleteSucceeded: () => void;
+        const deleteDatabase = vi.fn().mockImplementation((_options, success: () => void) => {
+          deleteSucceeded = success;
+          return undefined;
+        });
+        (window as WindowWithSQLitePlugin).sqlitePlugin = { deleteDatabase };
+        vi.spyOn(provider, 'initDataStore').mockResolvedValue(undefined);
+        vi.spyOn(provider, 'repopulateStorage').mockResolvedValue(undefined);
+
+        const first = provider.resetStorage();
+        const firstTimeout = expect(first).rejects.toThrow('DataStoreProvider Storage Call Timeout');
+        await vi.advanceTimersByTimeAsync(5000);
+        await firstTimeout;
+
+        const second = provider.resetStorage();
+        expect(deleteDatabase).toHaveBeenCalledTimes(1);
+        deleteSucceeded();
+        await second;
+
+        const third = provider.resetStorage();
+        expect(deleteDatabase).toHaveBeenCalledTimes(2);
+        deleteSucceeded();
+        await third;
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+    it('keeps the reset active if initialization completes after a caller times out', async () => {
+      vi.useFakeTimers();
+      try {
+        const deleteDatabase = vi.fn().mockImplementation((_options, success: () => void) => {
+          success();
+          return undefined;
+        });
+        (window as WindowWithSQLitePlugin).sqlitePlugin = { deleteDatabase };
+        let finishInitialization: () => void;
+        const initialize = vi
+          .spyOn(provider, 'initDataStore')
+          .mockImplementationOnce(
+            () =>
+              new Promise<void>((resolve) => {
+                finishInitialization = resolve;
+              })
+          )
+          .mockResolvedValue(undefined);
+        vi.spyOn(provider, 'repopulateStorage').mockResolvedValue(undefined);
+
+        const first = provider.resetStorage();
+        await Promise.resolve();
+        expect(initialize).toHaveBeenCalledTimes(1);
+        const firstTimeout = expect(first).rejects.toThrow('DataStoreProvider Storage Call Timeout');
+        await vi.advanceTimersByTimeAsync(5000);
+        await firstTimeout;
+
+        const second = provider.resetStorage();
+        expect(deleteDatabase).toHaveBeenCalledTimes(1);
+        finishInitialization();
+        await second;
+        expect(provider.repopulateStorage).toHaveBeenCalledTimes(1);
+
+        const third = provider.resetStorage();
+        expect(deleteDatabase).toHaveBeenCalledTimes(2);
+        await third;
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 
   describe('attemptDataStoreMigration', () => {

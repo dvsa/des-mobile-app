@@ -132,6 +132,52 @@ describe('TestPersistenceProvider', () => {
       expect(newSpy.mock.calls[0][0]).toBe(LocalStorageKey.TESTS);
       expect(JSON.parse(newSpy.mock.calls[0][1])).toEqual(testState);
     });
+
+    it('skips queued old-session saves and clears after the active save finishes', async () => {
+      const operations: string[] = [];
+      let finishActiveSave: (value: string) => void;
+      const setItemSpy = vi.spyOn(dataStoreProvider, 'setItem').mockImplementation((_key, value) => {
+        operations.push(`save:${value}`);
+        if (operations.length === 1) {
+          return new Promise<string>((resolve) => {
+            finishActiveSave = resolve;
+          });
+        }
+        return Promise.resolve('');
+      });
+      vi.spyOn(dataStoreProvider, 'getKeys').mockImplementation(async () => {
+        operations.push('getKeys');
+        return [LocalStorageKey.TESTS];
+      });
+      vi.spyOn(dataStoreProvider, 'removeItem').mockImplementation(async (key) => {
+        operations.push(`remove:${key}`);
+        return '';
+      });
+
+      const activeSave = testPersistenceProvider.persistTests(testState);
+      await vi.waitFor(() => expect(setItemSpy).toHaveBeenCalledTimes(1));
+      const queuedOldSave = testPersistenceProvider.persistTests({
+        ...testState,
+        testStatus: { ...testState.testStatus, 12345678: TestStatus.Autosaved },
+      });
+      const clear = testPersistenceProvider.clearPersistedTests();
+      const newSessionTests: TestsModel = {
+        currentTest: { slotId: null },
+        startedTests: {},
+        testStatus: {},
+      };
+      const newSessionSave = testPersistenceProvider.persistTests(newSessionTests);
+
+      finishActiveSave('');
+      await Promise.all([activeSave, queuedOldSave, clear, newSessionSave]);
+
+      expect(operations).toEqual([
+        `save:${JSON.stringify(testState)}`,
+        'getKeys',
+        `remove:${LocalStorageKey.TESTS}`,
+        `save:${JSON.stringify(newSessionTests)}`,
+      ]);
+    });
   });
 
   describe('loadPersistedTests', () => {

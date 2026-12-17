@@ -296,7 +296,7 @@ export class DataStoreProvider {
         this.resetInProgress = null;
       });
     }
-    return this.resetInProgress;
+    return this.forceTimeoutAfterSetTime(this.resetInProgress);
   }
 
   private async performStorageReset(): Promise<void> {
@@ -304,10 +304,9 @@ export class DataStoreProvider {
     if (!sqlitePlugin) {
       throw new Error('Missing SQL Lite plugin');
     }
-    // The SQLite plugin signals completion through callbacks rather than its returned promise.
-    // Timeouts keep queued test saves from stalling if the plugin hangs.
-    await this.forceTimeoutAfterSetTime(this.deleteSqliteDatabase(sqlitePlugin));
-    await this.forceTimeoutAfterSetTime(this.initDataStore());
+    // Keep the shared reset active until native operations finish, even if a caller times out.
+    await this.deleteSqliteDatabase(sqlitePlugin);
+    await this.initDataStore();
     await this.repopulateStorage();
   }
 

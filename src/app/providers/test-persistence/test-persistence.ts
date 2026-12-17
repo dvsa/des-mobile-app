@@ -18,6 +18,8 @@ import { DataStoreProvider, LocalStorageKey } from '../data-store/data-store';
 })
 export class TestPersistenceProvider {
   private testKeychainKey = LocalStorageKey.TESTS;
+  private persistenceQueue: Promise<void> = Promise.resolve();
+  private persistenceGeneration = 0;
 
   constructor(
     private dataStoreProvider: DataStoreProvider,
@@ -27,19 +29,27 @@ export class TestPersistenceProvider {
   ) {}
 
   persistTests(tests: TestsModel): Promise<string> {
-    try {
-      return this.dataStoreProvider.setItem(this.testKeychainKey, JSON.stringify(tests));
-    } catch (error) {
-      this.store$.dispatch(
-        SaveLog({
-          payload: this.logHelper.createLog(
-            LogType.ERROR,
-            'Set persisted tests error',
-            `TestPersistence => ${serialiseLogMessage(error)}`
-          ),
-        })
-      );
-    }
+    const generation = this.persistenceGeneration;
+    return this.enqueuePersistenceOperation(() => {
+      if (generation !== this.persistenceGeneration) {
+        return Promise.resolve('');
+      }
+
+      try {
+        return this.dataStoreProvider.setItem(this.testKeychainKey, JSON.stringify(tests));
+      } catch (error) {
+        this.store$.dispatch(
+          SaveLog({
+            payload: this.logHelper.createLog(
+              LogType.ERROR,
+              'Set persisted tests error',
+              `TestPersistence => ${serialiseLogMessage(error)}`
+            ),
+          })
+        );
+        return Promise.resolve('');
+      }
+    });
   }
 
   async loadPersistedTests(): Promise<TestsModel | null> {
@@ -66,24 +76,35 @@ export class TestPersistenceProvider {
     return this.clearCachedTests(testsModel);
   }
 
-  async clearPersistedTests(): Promise<void> {
-    const items: string[] = await this.dataStoreProvider.getKeys();
-    if (items?.indexOf(this.testKeychainKey) >= 0) {
-      try {
-        await this.dataStoreProvider.removeItem(this.testKeychainKey);
-      } catch (error) {
-        this.store$.dispatch(
-          SaveLog({
-            payload: this.logHelper.createLog(
-              LogType.ERROR,
-              'Clear persisted tests error',
-              `TestPersistence => ${serialiseLogMessage(error)}`
-            ),
-          })
-        );
+  clearPersistedTests(): Promise<void> {
+    this.persistenceGeneration += 1;
+    return this.enqueuePersistenceOperation(async () => {
+      const items: string[] = await this.dataStoreProvider.getKeys();
+      if (items?.indexOf(this.testKeychainKey) >= 0) {
+        try {
+          await this.dataStoreProvider.removeItem(this.testKeychainKey);
+        } catch (error) {
+          this.store$.dispatch(
+            SaveLog({
+              payload: this.logHelper.createLog(
+                LogType.ERROR,
+                'Clear persisted tests error',
+                `TestPersistence => ${serialiseLogMessage(error)}`
+              ),
+            })
+          );
+        }
       }
-    }
-    return Promise.resolve();
+    });
+  }
+
+  private enqueuePersistenceOperation<T>(operation: () => Promise<T>): Promise<T> {
+    const result = this.persistenceQueue.then(operation, operation);
+    this.persistenceQueue = result.then(
+      () => undefined,
+      () => undefined
+    );
+    return result;
   }
 
   clearCachedTests(tests: TestsModel): TestsModel {

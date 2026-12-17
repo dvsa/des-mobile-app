@@ -13,6 +13,7 @@ import {
   distinct,
   filter,
   map,
+  mergeMap,
   observeOn,
   switchMap,
   takeUntil,
@@ -121,8 +122,9 @@ export class TestsEffects {
           )
         ),
         filter(([, , practiceMode]) => !practiceMode),
-        // Keep writes in dispatch order, and isolate failures so later saves still run.
-        concatMap(([, tests]) => this.persistTestSnapshot(tests))
+        // The persistence provider queues writes and invalidates queued snapshots on logout.
+        // mergeMap submits each snapshot immediately so it can be invalidated before it starts.
+        mergeMap(([, tests]) => this.persistTestSnapshot(tests))
       ),
     { dispatch: false }
   );

@@ -187,7 +187,7 @@ describe('TestsEffects', () => {
       subscription.unsubscribe();
     });
 
-    it('should not start a save until the previous save has finished', async () => {
+    it('should submit each snapshot while earlier saves are pending', async () => {
       store$.dispatch(testsActions.StartTest(12345, TestCategory.B));
       let finishFirstSave: (value: string) => void;
       const persistSpy = vi
@@ -204,12 +204,10 @@ describe('TestsEffects', () => {
       await vi.waitFor(() => expect(persistSpy).toHaveBeenCalledTimes(1));
       store$.dispatch(testStatusActions.SetTestStatusCompleted('12345'));
       actions$.next(testsActions.PersistTests());
-      await new Promise((resolve) => setTimeout(resolve));
-      expect(persistSpy).toHaveBeenCalledTimes(1);
-
-      finishFirstSave('');
       await vi.waitFor(() => expect(persistSpy).toHaveBeenCalledTimes(2));
       expect(persistSpy.mock.calls[1][0].testStatus['12345']).toBe(TestStatus.Completed);
+
+      finishFirstSave('');
 
       subscription.unsubscribe();
     });
