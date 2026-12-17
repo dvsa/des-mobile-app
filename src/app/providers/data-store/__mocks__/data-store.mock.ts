@@ -4,6 +4,8 @@ export class DataStoreProviderMock {
 
   setItem = vi.fn().mockReturnValue(Promise.resolve('set'));
 
+  waitForPendingStorageOperations = vi.fn().mockReturnValue(Promise.resolve());
+
   getItem = vi.fn().mockReturnValue(Promise.resolve('get'));
 
   removeItem = vi.fn();

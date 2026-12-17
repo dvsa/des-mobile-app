@@ -135,14 +135,16 @@ describe('TestPersistenceProvider', () => {
 
     it('skips queued old-session saves and clears after the active save finishes', async () => {
       const operations: string[] = [];
-      let finishActiveSave: (value: string) => void;
+      let finishNativeWrite: () => void;
+      const nativeWrite = new Promise<void>((resolve) => {
+        finishNativeWrite = resolve;
+      });
+      vi.spyOn(dataStoreProvider, 'waitForPendingStorageOperations').mockImplementation(async () => {
+        operations.push('waitForStorage');
+        await nativeWrite;
+      });
       const setItemSpy = vi.spyOn(dataStoreProvider, 'setItem').mockImplementation((_key, value) => {
         operations.push(`save:${value}`);
-        if (operations.length === 1) {
-          return new Promise<string>((resolve) => {
-            finishActiveSave = resolve;
-          });
-        }
         return Promise.resolve('');
       });
       vi.spyOn(dataStoreProvider, 'getKeys').mockImplementation(async () => {
@@ -156,6 +158,7 @@ describe('TestPersistenceProvider', () => {
 
       const activeSave = testPersistenceProvider.persistTests(testState);
       await vi.waitFor(() => expect(setItemSpy).toHaveBeenCalledTimes(1));
+      await vi.waitFor(() => expect(dataStoreProvider.waitForPendingStorageOperations).toHaveBeenCalledTimes(1));
       const queuedOldSave = testPersistenceProvider.persistTests({
         ...testState,
         testStatus: { ...testState.testStatus, 12345678: TestStatus.Autosaved },
@@ -168,14 +171,19 @@ describe('TestPersistenceProvider', () => {
       };
       const newSessionSave = testPersistenceProvider.persistTests(newSessionTests);
 
-      finishActiveSave('');
+      expect(dataStoreProvider.getKeys).not.toHaveBeenCalled();
+      finishNativeWrite();
       await Promise.all([activeSave, queuedOldSave, clear, newSessionSave]);
 
       expect(operations).toEqual([
         `save:${JSON.stringify(testState)}`,
+        'waitForStorage',
+        'waitForStorage',
         'getKeys',
         `remove:${LocalStorageKey.TESTS}`,
+        'waitForStorage',
         `save:${JSON.stringify(newSessionTests)}`,
+        'waitForStorage',
       ]);
     });
   });

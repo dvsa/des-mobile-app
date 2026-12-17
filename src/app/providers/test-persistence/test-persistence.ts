@@ -36,7 +36,9 @@ export class TestPersistenceProvider {
       }
 
       try {
-        return this.dataStoreProvider.setItem(this.testKeychainKey, JSON.stringify(tests));
+        return this.dataStoreProvider
+          .setItem(this.testKeychainKey, JSON.stringify(tests))
+          .finally(() => this.dataStoreProvider.waitForPendingStorageOperations());
       } catch (error) {
         this.store$.dispatch(
           SaveLog({
@@ -79,6 +81,7 @@ export class TestPersistenceProvider {
   clearPersistedTests(): Promise<void> {
     this.persistenceGeneration += 1;
     return this.enqueuePersistenceOperation(async () => {
+      await this.dataStoreProvider.waitForPendingStorageOperations();
       const items: string[] = await this.dataStoreProvider.getKeys();
       if (items?.indexOf(this.testKeychainKey) >= 0) {
         try {
@@ -93,6 +96,8 @@ export class TestPersistenceProvider {
               ),
             })
           );
+        } finally {
+          await this.dataStoreProvider.waitForPendingStorageOperations();
         }
       }
     });

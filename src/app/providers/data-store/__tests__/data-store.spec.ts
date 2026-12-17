@@ -315,6 +315,96 @@ describe('DataStoreProvider', () => {
         vi.useRealTimers();
       }
     });
+    it('keeps the reset active until timed-out repopulation writes finish', async () => {
+      vi.useFakeTimers();
+      try {
+        const deleteDatabase = vi.fn().mockImplementation((_options, success: () => void) => {
+          success();
+          return undefined;
+        });
+        (window as WindowWithSQLitePlugin).sqlitePlugin = { deleteDatabase };
+        vi.spyOn(provider, 'initDataStore').mockResolvedValue(undefined);
+        vi.spyOn(store$, 'selectSignal').mockImplementation((selector) => {
+          if (selector === selectAppConfig) return signal({ app: 'config' });
+          if (selector === getJournalState) return signal({ journal: 'state' });
+          if (selector === getRecallAutoPopupLastDisplayedTime) return signal(999);
+          if (selector === getLogsState) return signal({ logs: [] });
+          if (selector === getTests) return signal({ tests: [] });
+          if (selector === selectExaminerRecords) return signal({ examiner: 1 });
+          if (selector === selectAuthResult) return signal({ auth: true });
+          return signal(null);
+        });
+        let finishRepopulationWrite: (value: string) => void;
+        const storageSet = vi
+          .spyOn(storage, 'set')
+          .mockImplementationOnce(
+            () =>
+              new Promise<string>((resolve) => {
+                finishRepopulationWrite = resolve;
+              })
+          )
+          .mockResolvedValue('ok');
+
+        const first = provider.resetStorage();
+        const firstTimeout = expect(first).rejects.toThrow('DataStoreProvider Storage Call Timeout');
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(storageSet).toHaveBeenCalledTimes(1);
+
+        await vi.advanceTimersByTimeAsync(5000);
+        await firstTimeout;
+        const second = provider.resetStorage();
+        expect(deleteDatabase).toHaveBeenCalledTimes(1);
+
+        finishRepopulationWrite('ok');
+        await second;
+        expect(storageSet).toHaveBeenCalledTimes(7);
+
+        const third = provider.resetStorage();
+        expect(deleteDatabase).toHaveBeenCalledTimes(2);
+        await third;
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
+  describe('waitForPendingStorageOperations', () => {
+    it('waits for the native write after setItem has timed out and retried', async () => {
+      vi.useFakeTimers();
+      try {
+        let finishInitialWrite: (value: string) => void;
+        const storageSet = vi
+          .spyOn(storage, 'set')
+          .mockImplementationOnce(
+            () =>
+              new Promise<string>((resolve) => {
+                finishInitialWrite = resolve;
+              })
+          )
+          .mockResolvedValue('retry');
+        vi.spyOn(provider, 'tryToResetStorage').mockResolvedValue(undefined);
+
+        const setItem = provider.setItem(LocalStorageKey.TESTS, 'tests');
+        const setItemResult = expect(setItem).resolves.toBe('retry');
+        await vi.advanceTimersByTimeAsync(5000);
+        await setItemResult;
+        expect(storageSet).toHaveBeenCalledTimes(2);
+
+        let settled = false;
+        const wait = provider.waitForPendingStorageOperations().then(() => {
+          settled = true;
+        });
+        await Promise.resolve();
+        expect(settled).toBe(false);
+
+        finishInitialWrite('late');
+        await wait;
+        expect(settled).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 
   describe('attemptDataStoreMigration', () => {
