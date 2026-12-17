@@ -54,6 +54,7 @@ export class DataStoreProvider {
   private static readonly defaultStorageTimeoutMilliseconds = 5000;
   private static readonly storageTimeoutErrorText = 'DataStoreProvider Storage Call Timeout';
   private static readonly defaultStoreName = 'DES';
+  private resetInProgress: Promise<void> | null = null;
 
   constructor(
     public platform: Platform,
@@ -286,35 +287,46 @@ export class DataStoreProvider {
   };
 
   /**
-   * Delete the SQL Lite database from the device, create a new one and repopulate its contents
+   * Delete the SQL Lite database from the device, create a new one and repopulate its contents.
+   * Concurrent callers share the in-flight reset so the database isn't deleted again mid-repopulation.
    */
-  async resetStorage() {
-    const sqlLitePlugin: SQLitePlugin = (window as WindowWithSQLitePlugin)?.sqlitePlugin;
-    if (!sqlLitePlugin) {
+  resetStorage(): Promise<void> {
+    if (!this.resetInProgress) {
+      this.resetInProgress = this.performStorageReset().finally(() => {
+        this.resetInProgress = null;
+      });
+    }
+    return this.resetInProgress;
+  }
+
+  private async performStorageReset(): Promise<void> {
+    const sqlitePlugin = (window as WindowWithSQLitePlugin)?.sqlitePlugin;
+    if (!sqlitePlugin) {
       throw new Error('Missing SQL Lite plugin');
     }
-    //Delete the old database
-    await sqlLitePlugin?.deleteDatabase(
-      {
-        name: '_ionicstorage',
-        location: 'default',
-      },
-      async () => {
-        //Re-initialize the storage
-        await this.initDataStore();
-        await this.repopulateStorage();
-        return;
-      },
-      async (error: string) => {
-        if (error.includes('does not exist')) {
-          //Re-initialize the storage
-          await this.initDataStore();
-          await this.repopulateStorage();
-          return;
+    // The SQLite plugin signals completion through callbacks rather than its returned promise.
+    // Timeouts keep queued test saves from stalling if the plugin hangs.
+    await this.forceTimeoutAfterSetTime(this.deleteSqliteDatabase(sqlitePlugin));
+    await this.forceTimeoutAfterSetTime(this.initDataStore());
+    await this.repopulateStorage();
+  }
+
+  private deleteSqliteDatabase(sqlitePlugin: SQLitePlugin): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const onDeleteError = (error: unknown) => {
+        if (String(error).includes('does not exist')) {
+          resolve();
+        } else {
+          reject(error);
         }
-        throw error;
-      }
-    );
+      };
+      const deletion = sqlitePlugin.deleteDatabase(
+        { name: '_ionicstorage', location: 'default' },
+        resolve,
+        onDeleteError
+      );
+      Promise.resolve(deletion).catch(reject);
+    });
   }
 
   /**

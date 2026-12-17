@@ -6,7 +6,7 @@ import { TestCategory } from '@dvsa/mes-test-schema/category-definitions/common/
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { Action, Store, select } from '@ngrx/store';
 import { find, get, has, omit, startsWith } from 'lodash-es';
-import { asapScheduler, from, interval, of } from 'rxjs';
+import { EMPTY, asapScheduler, defer, from, interval, of } from 'rxjs';
 import {
   catchError,
   concatMap,
@@ -121,18 +121,24 @@ export class TestsEffects {
           )
         ),
         filter(([, , practiceMode]) => !practiceMode),
-        switchMap(([, tests]) => this.testPersistenceProvider.persistTests(this.getSaveableTestsObject(tests))),
-        catchError((err) => {
-          this.store$.dispatch(
-            SaveLog({
-              payload: this.logHelper.createLog(LogType.ERROR, 'Error in PersistTests', err),
-            })
-          );
-          return of();
-        })
+        // Keep writes in dispatch order, and isolate failures so later saves still run.
+        concatMap(([, tests]) => this.persistTestSnapshot(tests))
       ),
     { dispatch: false }
   );
+
+  private persistTestSnapshot(tests: TestsModel) {
+    return defer(() => this.testPersistenceProvider.persistTests(this.getSaveableTestsObject(tests))).pipe(
+      catchError((err) => {
+        this.store$.dispatch(
+          SaveLog({
+            payload: this.logHelper.createLog(LogType.ERROR, 'Error in PersistTests', err),
+          })
+        );
+        return EMPTY;
+      })
+    );
+  }
 
   getSaveableTestsObject(tests: TestsModel): TestsModel {
     const testsNotToSave = Object.keys(tests.startedTests).filter((key) => {

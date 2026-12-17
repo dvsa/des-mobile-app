@@ -164,6 +164,87 @@ describe('DataStoreProvider', () => {
 
       await expect(provider.resetStorage()).rejects.toThrowError('delete failed');
     });
+    it('waits for re-initialisation and repopulation when deleteDatabase succeeds asynchronously', async () => {
+      let deleteSucceeded: () => void;
+      (window as WindowWithSQLitePlugin).sqlitePlugin = {
+        deleteDatabase: vi.fn().mockImplementation((_options, success: () => void) => {
+          deleteSucceeded = success;
+          return undefined;
+        }),
+      };
+      let finishRepopulate: () => void;
+      vi.spyOn(provider, 'initDataStore').mockResolvedValue(undefined);
+      vi.spyOn(provider, 'repopulateStorage').mockReturnValue(
+        new Promise<void>((resolve) => {
+          finishRepopulate = resolve;
+        })
+      );
+
+      let settled = false;
+      const reset = provider.resetStorage().then(() => {
+        settled = true;
+      });
+      await Promise.resolve();
+      expect(settled).toBe(false);
+
+      deleteSucceeded();
+      await vi.waitFor(() => expect(provider.repopulateStorage).toHaveBeenCalled());
+      expect(settled).toBe(false);
+
+      finishRepopulate();
+      await reset;
+      expect(settled).toBe(true);
+    });
+    it('rejects when the deleteDatabase error callback is invoked', async () => {
+      (window as WindowWithSQLitePlugin).sqlitePlugin = {
+        deleteDatabase: vi.fn().mockImplementation((_options, _success, error: (err: unknown) => void) => {
+          error('disk I/O error');
+          return undefined;
+        }),
+      };
+      vi.spyOn(provider, 'initDataStore').mockResolvedValue(undefined);
+
+      await expect(provider.resetStorage()).rejects.toBe('disk I/O error');
+      expect(provider.initDataStore).not.toHaveBeenCalled();
+    });
+    it('re-initialises when the database does not exist', async () => {
+      (window as WindowWithSQLitePlugin).sqlitePlugin = {
+        deleteDatabase: vi.fn().mockImplementation((_options, _success, error: (err: unknown) => void) => {
+          error('database does not exist');
+          return undefined;
+        }),
+      };
+      vi.spyOn(provider, 'initDataStore').mockResolvedValue(undefined);
+      vi.spyOn(provider, 'repopulateStorage').mockResolvedValue(undefined);
+
+      await provider.resetStorage();
+
+      expect(provider.initDataStore).toHaveBeenCalled();
+      expect(provider.repopulateStorage).toHaveBeenCalled();
+    });
+    it('shares one reset between concurrent callers', async () => {
+      let deleteSucceeded: () => void;
+      (window as WindowWithSQLitePlugin).sqlitePlugin = {
+        deleteDatabase: vi.fn().mockImplementation((_options, success: () => void) => {
+          deleteSucceeded = success;
+          return undefined;
+        }),
+      };
+      vi.spyOn(provider, 'initDataStore').mockResolvedValue(undefined);
+      vi.spyOn(provider, 'repopulateStorage').mockResolvedValue(undefined);
+
+      const first = provider.resetStorage();
+      const second = provider.resetStorage();
+      deleteSucceeded();
+      await Promise.all([first, second]);
+
+      expect((window as WindowWithSQLitePlugin).sqlitePlugin.deleteDatabase).toHaveBeenCalledTimes(1);
+
+      const third = provider.resetStorage();
+      expect((window as WindowWithSQLitePlugin).sqlitePlugin.deleteDatabase).toHaveBeenCalledTimes(2);
+      deleteSucceeded();
+      await third;
+    });
   });
 
   describe('attemptDataStoreMigration', () => {
