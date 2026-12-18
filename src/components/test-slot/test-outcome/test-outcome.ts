@@ -157,7 +157,9 @@ export class TestOutcomeComponent implements OnDestroy, OnInit {
   }
 
   showRekeyButton(): boolean {
-    if ([TestStatus.Completed, TestStatus.Submitted, TestStatus.Autosaved].includes(this.testStatus)) {
+    if (
+      [TestStatus.Completed, TestStatus.Submitted, TestStatus.Autosaved, TestStatus.WriteUp].includes(this.testStatus)
+    ) {
       return false; // because the test is complete
     }
 

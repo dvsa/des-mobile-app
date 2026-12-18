@@ -21,4 +21,9 @@ ignore:
         reason: no direct fix available.
         expires: 2027-01-08T14:33:00.122Z
         created: 2026-12-08T14:33:00.122Z
+  SNYK-JS-SEMVER-24427173:
+    - '*':
+        reason: no direct fix available.
+        expires: 2027-01-18T14:33:00.122Z
+        created: 2026-12-18T14:33:00.122Z
 patch: {}
