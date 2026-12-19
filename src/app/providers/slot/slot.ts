@@ -3,9 +3,11 @@ import { ExaminerWorkSchedule, NonTestActivity, PersonalCommitment, TestSlot } f
 import { TestCategory } from '@dvsa/mes-test-schema/category-definitions/common/test-category';
 import { Store } from '@ngrx/store';
 import { DateTime, Duration } from '@shared/helpers/date-time';
+import { getSlotType } from '@shared/helpers/get-slot-type';
+import { SlotTypes } from '@shared/models/slot-types';
 import { StoreModel } from '@shared/models/store.model';
 import DeepDiff from 'deep-diff';
-import { flatten, get, groupBy, isEmpty, times } from 'lodash-es';
+import { flatten, get, groupBy, isEmpty, isNil, times } from 'lodash-es';
 import { AppConfigProvider } from '../app-config/app-config';
 import { ExaminerRole } from '../app-config/constants/examiner-role.constants';
 import { DateTimeProvider } from '../date-time/date-time';
@@ -150,12 +152,29 @@ export class SlotProvider {
     return aDICats.includes(testCategory) && isTeamJournal;
   }
 
-  canViewCandidateDetails(slot: TestSlot | NonTestActivity): boolean {
+  canViewCandidateDetails(slot: TestSlot): boolean {
+    if (this.isIndicatorNeededForSlot(slot) || slot.booking.application.fitMarker) {
+      return true;
+    }
     const slotStart = new DateTime(slot.slotDetail.start).moment.startOf('day');
 
     const maxViewStart = new DateTime(this.getLatestViewableSlotDateTime()).moment.startOf('day');
 
     return slotStart.isSameOrBefore(maxViewStart);
+  }
+
+  isIndicatorNeededForSlot(slot: TestSlot): boolean {
+    const additionalNeeds: boolean = this.isAdditionalNeedsSlot(slot);
+    const checkNeeded: boolean = slot?.booking?.application?.entitlementCheck || false;
+    const categoryCheckNeeded: boolean = slot?.booking?.application?.categoryEntitlementCheck || false;
+    const nonStandardTest: boolean = getSlotType(slot) !== SlotTypes.STANDARD_TEST;
+
+    return additionalNeeds || checkNeeded || categoryCheckNeeded || nonStandardTest;
+  }
+
+  isAdditionalNeedsSlot(slot: TestSlot): boolean {
+    const additionalNeeds = get(slot, 'booking.application.specialNeeds', '');
+    return !isNil(additionalNeeds) && additionalNeeds.length > 0;
   }
 
   getLatestViewableSlotDateTime(): Date {

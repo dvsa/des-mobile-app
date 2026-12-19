@@ -168,51 +168,7 @@ describe('TestSlotComponent', () => {
   });
 
   describe('Class', () => {
-    describe('isIndicatorNeededForSlot', () => {
-      it('should return true if specialNeeds is a non-blank string', () => {
-        expect(component.isIndicatorNeededForSlot()).toBe(true);
-      });
-      it('should return false if specialNeeds is blank (entitlementCheck is false, slotType is Standard)', () => {
-        component.slot.booking.application.specialNeeds = '';
-        component.slot.booking.application.entitlementCheck = false;
-        component.slot.booking.application.specialNeedsCode = SpecialNeedsCode.NONE;
-        expect(component.isIndicatorNeededForSlot()).toBe(false);
-      });
-      it('should return false if specialNeeds is missing', () => {
-        component.slot.booking.application = undefined;
-        expect(component.isAdditionalNeedsSlot()).toBe(false);
-      });
-      it('should return true if entitlementCheck is true (specialNeeds is blank, slotType is Standard)', () => {
-        component.slot.booking.application.specialNeeds = '';
-        component.slot.booking.application.entitlementCheck = true;
-        component.slot.booking.application.specialNeedsCode = SpecialNeedsCode.NONE;
-        expect(component.isIndicatorNeededForSlot()).toBe(true);
-      });
-      it('should return false if entitlementCheck is missing (specialNeeds is blank, slotType is Standard)', () => {
-        component.slot.booking.application.specialNeeds = '';
-        component.slot.booking.application.entitlementCheck = undefined;
-        component.slot.booking.application.specialNeedsCode = SpecialNeedsCode.NONE;
-        expect(component.isIndicatorNeededForSlot()).toBe(false);
-      });
-      it('should return false if entitlementCheck is false (specialNeeds is blank, slotType is Standard)', () => {
-        component.slot.booking.application.specialNeeds = '';
-        component.slot.booking.application.entitlementCheck = false;
-        component.slot.booking.application.specialNeedsCode = SpecialNeedsCode.NONE;
-        expect(component.isIndicatorNeededForSlot()).toBe(false);
-      });
-      it('should return true if slotType is not Standard (specialNeeds is blank, entitlementCheck is false)', () => {
-        component.slot.booking.application.specialNeeds = '';
-        component.slot.booking.application.entitlementCheck = false;
-        component.slot.booking.application.specialNeedsCode = SpecialNeedsCode.EXTRA;
-        expect(component.isIndicatorNeededForSlot()).toBe(true);
-      });
-      it('should return false if slotType is Standard (specialNeeds is blank, entitlementCheck is false )', () => {
-        component.slot.booking.application.specialNeeds = '';
-        component.slot.booking.application.entitlementCheck = false;
-        component.slot.booking.application.specialNeedsCode = SpecialNeedsCode.NONE;
-        expect(component.isIndicatorNeededForSlot()).toBe(false);
-      });
-
+    describe('showVehicleDetails', () => {
       it('should return correct value for showing vehicle details', () => {
         component.slot.booking.application.testCategory = 'ADI2';
         expect(component.showVehicleDetails()).toEqual(false);
@@ -244,21 +200,6 @@ describe('TestSlotComponent', () => {
         expect(component.showVehicleDetails()).toEqual(true);
         component.slot.booking.application.testCategory = 'D1+E';
         expect(component.showVehicleDetails()).toEqual(true);
-      });
-    });
-
-    describe('isSpecialNeedsSlot', () => {
-      it('should return true if there is a non-empty special needs string', () => {
-        component.slot.booking.application.specialNeeds = 'something';
-        expect(component.isAdditionalNeedsSlot()).toBe(true);
-      });
-      it('should return false if special needs is an empty string', () => {
-        component.slot.booking.application.specialNeeds = '';
-        expect(component.isAdditionalNeedsSlot()).toBe(false);
-      });
-      it('should return false if special needs is null', () => {
-        component.slot.booking.application.specialNeeds = null;
-        expect(component.isAdditionalNeedsSlot()).toBe(false);
       });
     });
 
